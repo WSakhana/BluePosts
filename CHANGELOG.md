@@ -1,3 +1,6 @@
+## 5.6.4
+- Added: WoW: Forever Hotfixes - December 15, 2026
+
 ## 5.6.3
 - Added: Feedback: Midnight Season 3 Dungeon Testing December 15th
 
@@ -1768,6 +1771,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 

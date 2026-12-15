@@ -1,2 +1,2 @@
-## 5.6.3
-- Added: Feedback: Midnight Season 3 Dungeon Testing December 15th
+## 5.6.4
+- Added: WoW: Forever Hotfixes - December 15, 2026
