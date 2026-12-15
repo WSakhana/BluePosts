@@ -1,3 +1,6 @@
+## 5.6.2
+- Added: WoW: Forever Revels in the Wonders of Winter Veil
+
 ## 5.6.1
 - Added: Another exploit
 
@@ -1762,6 +1765,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 
