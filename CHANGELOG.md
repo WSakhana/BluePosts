@@ -1,3 +1,11 @@
+## 5.6.5
+- Added: Hotfixes: December 15, 2026
+- Added: World of Warcraft: Midnight Hotfixes - December 15
+- Added: World of Warcraft: Midnight Hotfixes - 15 December
+- Added: Radiant Screams Play with the Blues – December 16
+- Added: Radiant Screams Play with the Blues – 16 December
+- Added: Midnight: 12.2 Eclipse PTR Notes
+
 ## 5.6.4
 - Added: WoW: Forever Hotfixes - December 15, 2026
 
@@ -1771,6 +1779,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 
