@@ -1,2 +1,2 @@
-## 5.6.2
-- Added: WoW: Forever Revels in the Wonders of Winter Veil
+## 5.6.3
+- Added: Feedback: Midnight Season 3 Dungeon Testing December 15th

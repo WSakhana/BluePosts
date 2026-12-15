@@ -1,10 +1,41 @@
 -- Generated data. Do not edit manually.
 BluePosts_Data = {
-    package_timestamp = 1797359496,
+    package_timestamp = 1797360396,
     new_post_ids = {
-        "2026-12-15-wow-forever-revels-in-the-wonders-of-winter-veil-10b01e99e7",
+        "2026-12-15-feedback-midnight-season-3-dungeon-testing-december-15th-ce1eb7e584",
+        "2026-12-15-feedback-midnight-season-3-dungeon-testing-december-15th-1df70e7521",
     },
     posts = {
+        ["2026-12-15-feedback-midnight-season-3-dungeon-testing-december-15th-ce1eb7e584"] = {
+            id = "2026-12-15-feedback-midnight-season-3-dungeon-testing-december-15th-ce1eb7e584",
+            post_key = "ce1eb7e584",
+            title = "Feedback: Midnight Season 3 Dungeon Testing December 15th",
+            category = "Midnight: Eclipse PTR (US)",
+            timestamp = 1797359433,
+            url = "https://us.forums.blizzard.com/en/wow/t/2451637/1",
+            content = {
+            { type = "p", text = "Greetings!" },
+            { type = "p", text = "Midnight Season 3 dungeon testing resumes on Tuesday, December 15th. Thraegar’s Stand, our new dungeon coming with Midnight: Eclipse, will be available for testing." },
+            { type = "p", text = "During the test period, you’ll be able to acquire and customize Mythic Keystones by talking to the Keystone Vendor in Stormwind, Orgrimmar, or Silvermoon. The nearby Dungeon Teleports NPC will assist you with transportation to the dungeon. This NPC also appears at the beginning of each dungeon on Mythic difficulty to teleport players back to a capital city if needed." },
+            { type = "p", text = "Provided that the items equipped on your character are at least item level 226, they will scale automatically to an appropriate level to support Dungeon testing." },
+            { type = "p", text = "Thanks for testing and sharing your thoughts with us! We’ll be reviewing your feedback closely and will continue to post updates throughout PTR testing as changes roll out." },
+            },
+        },
+        ["2026-12-15-feedback-midnight-season-3-dungeon-testing-december-15th-1df70e7521"] = {
+            id = "2026-12-15-feedback-midnight-season-3-dungeon-testing-december-15th-1df70e7521",
+            post_key = "1df70e7521",
+            title = "Feedback: Midnight Season 3 Dungeon Testing December 15th",
+            category = "Midnight: Eclipse PTR (EU)",
+            timestamp = 1797359425,
+            url = "https://eu.forums.blizzard.com/en/wow/t/651396/1",
+            content = {
+            { type = "p", text = "Greetings!" },
+            { type = "p", text = "Midnight Season 3 dungeon testing resumes on Tuesday, December 15th. Thraegar’s Stand, our new dungeon coming with Midnight: Eclipse, will be available for testing." },
+            { type = "p", text = "During the test period, you’ll be able to acquire and customize Mythic Keystones by talking to the Keystone Vendor in Stormwind, Orgrimmar, or Silvermoon. The nearby Dungeon Teleports NPC will assist you with transportation to the dungeon. This NPC also appears at the beginning of each dungeon on Mythic difficulty to teleport players back to a capital city if needed." },
+            { type = "p", text = "Provided that the items equipped on your character are at least item level 226, they will scale automatically to an appropriate level to support Dungeon testing." },
+            { type = "p", text = "Thanks for testing and sharing your thoughts with us! We’ll be reviewing your feedback closely and will continue to post updates throughout PTR testing as changes roll out." },
+            },
+        },
         ["2026-12-15-wow-forever-revels-in-the-wonders-of-winter-veil-10b01e99e7"] = {
             id = "2026-12-15-wow-forever-revels-in-the-wonders-of-winter-veil-10b01e99e7",
             post_key = "10b01e99e7",
