@@ -1,3 +1,8 @@
+## 5.7.0
+- Added: WoW Holiday Savings Await: Get Up to 50% off Midnight™ and More Through 5 January
+- Added: WoW Holiday Savings Await: Get Up to 50% off Midnight™ and More Through January 5
+- Added: Complete Your WoW: Midnight Season 2 Tasks Before Time Runs Out
+
 ## 5.6.9
 - Added: WoW: Forever Hotfixes - December 16, 2026
 
@@ -1793,6 +1798,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 
