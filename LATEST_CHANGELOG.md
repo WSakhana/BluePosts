@@ -1,2 +1,2 @@
-## 5.6.8
-- Added: Raid lockouts didnt reset after last maintenance
+## 5.6.9
+- Added: WoW: Forever Hotfixes - December 16, 2026

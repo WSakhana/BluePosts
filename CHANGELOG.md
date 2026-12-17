@@ -1,3 +1,6 @@
+## 5.6.9
+- Added: WoW: Forever Hotfixes - December 16, 2026
+
 ## 5.6.8
 - Added: Raid lockouts didnt reset after last maintenance
 
@@ -1790,6 +1793,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 
