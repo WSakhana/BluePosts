@@ -1,11 +1,21 @@
 -- Generated data. Do not edit manually.
 BluePosts_Data = {
-    package_timestamp = 1797445850,
+    package_timestamp = 1797466604,
     new_post_ids = {
-        "2026-12-16-the-world-of-warcraft-forever-hardcore-ruleset-goes-live-4-february-6028926950",
-        "2026-12-16-the-world-of-warcraft-forever-hardcore-ruleset-goes-live-february-4-bcbd6ec1f1",
+        "2026-12-17-raid-lockouts-didnt-reset-after-last-maintenance-f260b515c5",
     },
     posts = {
+        ["2026-12-17-raid-lockouts-didnt-reset-after-last-maintenance-f260b515c5"] = {
+            id = "2026-12-17-raid-lockouts-didnt-reset-after-last-maintenance-f260b515c5",
+            post_key = "f260b515c5",
+            title = "Raid lockouts didnt reset after last maintenance",
+            category = "WoW: Forever General Discussion (EU)",
+            timestamp = 1797465618,
+            url = "https://eu.forums.blizzard.com/en/wow/t/651739/1",
+            content = {
+            { type = "p", text = "Raid lockouts didnt reset after last maintenance, anyone else?" },
+            },
+        },
         ["2026-12-16-the-world-of-warcraft-forever-hardcore-ruleset-goes-live-4-february-6028926950"] = {
             id = "2026-12-16-the-world-of-warcraft-forever-hardcore-ruleset-goes-live-4-february-6028926950",
             post_key = "6028926950",
