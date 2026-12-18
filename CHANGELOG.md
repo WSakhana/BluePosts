@@ -1,3 +1,7 @@
+## 5.7.2
+- Added: WoW: Forever Hardcore Ruleset Goes Live 4 February, Midnight Season 2 Wrap-Up, Eclipse Update, and More in WoW Weekly
+- Added: WoW: Forever Hardcore Ruleset Goes Live February 4, Midnight Season 2 Wrap-Up, Eclipse Update, and More in WoW Weekly
+
 ## 5.7.1
 - Added: WoW: Forever Hotfixes - December 17, 2026
 
@@ -1801,6 +1805,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 
