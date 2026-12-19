@@ -1,3 +1,3 @@
-## 5.7.3
-- Added: WoW Holiday Build-a-Bundle: Pick Your Ride, Pick Your Pals
-- Added: Please change campfire buffs to not get wiped out by blessing of kings
+## 5.7.4
+- Added: WoW: Forever Hotfixes - December 18, 2026
+- Added: A Letter From the WoW Forever Team
