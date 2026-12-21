@@ -1,3 +1,7 @@
+## 5.7.5
+- Added: Mage Tuning Incoming - December 22
+- Added: Mage Tuning Incoming - 23 December
+
 ## 5.7.4
 - Added: WoW: Forever Hotfixes - December 18, 2026
 - Added: A Letter From the WoW Forever Team
@@ -1813,6 +1817,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 
