@@ -1,3 +1,6 @@
+## 5.7.6
+- Added: Hotfixes: December 21, 2026
+
 ## 5.7.5
 - Added: Mage Tuning Incoming - December 22
 - Added: Mage Tuning Incoming - 23 December
@@ -1817,6 +1820,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 
