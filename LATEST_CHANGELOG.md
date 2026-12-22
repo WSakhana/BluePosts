@@ -1,2 +1,3 @@
-## 5.7.6
-- Added: Hotfixes: December 21, 2026
+## 5.7.7
+- Added: Season 3 Ends on January 4
+- Added: Season 3 Ends on 5 January

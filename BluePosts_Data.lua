@@ -1,11 +1,39 @@
 -- Generated data. Do not edit manually.
 BluePosts_Data = {
-    package_timestamp = 1797903096,
+    package_timestamp = 1797968797,
     new_post_ids = {
-        "2026-12-22-hotfixes-december-21-2026-b556207740",
-        "2026-12-22-hotfixes-december-21-2026-1a0c09dfe9",
+        "2026-12-22-season-3-ends-on-january-4-c584bd36eb",
+        "2026-12-22-season-3-ends-on-5-january-a6b9d12f8a",
     },
     posts = {
+        ["2026-12-22-season-3-ends-on-january-4-c584bd36eb"] = {
+            id = "2026-12-22-season-3-ends-on-january-4-c584bd36eb",
+            post_key = "c584bd36eb",
+            title = "Season 3 Ends on January 4",
+            category = "The Burning Crusade Classic (US)",
+            timestamp = 1797967832,
+            url = "https://us.forums.blizzard.com/en/wow/t/2458712/1",
+            content = {
+            { type = "p", text = "The current Burning Crusade Classic Anniversary PvP season is coming to an end." },
+            { type = "p", text = "In this region, Season 3 will end at 10:00 p.m. PST on Monday, January 4. (1:00 a.m. EST Tuesday, January 5)" },
+            { type = "p", text = "Burning Crusade PvP Season 4 will start with the weekly reset on Tuesday, January 19. At that time, Season 3 rewards will be distributed." },
+            { type = "p", text = "Have a good fight to the finish!" },
+            },
+        },
+        ["2026-12-22-season-3-ends-on-5-january-a6b9d12f8a"] = {
+            id = "2026-12-22-season-3-ends-on-5-january-a6b9d12f8a",
+            post_key = "a6b9d12f8a",
+            title = "Season 3 Ends on 5 January",
+            category = "The Burning Crusade Classic (EU)",
+            timestamp = 1797967826,
+            url = "https://eu.forums.blizzard.com/en/wow/t/653351/1",
+            content = {
+            { type = "p", text = "The current Burning Crusade Classic Anniversary PvP season is coming to an end." },
+            { type = "p", text = "In this region, Season 3 will end at 22:00 CET on Tuesday, 5 January." },
+            { type = "p", text = "Burning Crusade PvP Season 4 will start with the weekly reset on Wednesday, 20 January. At that time, Season 3 rewards will be distributed." },
+            { type = "p", text = "Have a good fight to the finish!" },
+            },
+        },
         ["2026-12-22-hotfixes-december-21-2026-b556207740"] = {
             id = "2026-12-22-hotfixes-december-21-2026-b556207740",
             post_key = "b556207740",

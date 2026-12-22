@@ -1,3 +1,7 @@
+## 5.7.7
+- Added: Season 3 Ends on January 4
+- Added: Season 3 Ends on 5 January
+
 ## 5.7.6
 - Added: Hotfixes: December 21, 2026
 
@@ -1820,6 +1824,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 
