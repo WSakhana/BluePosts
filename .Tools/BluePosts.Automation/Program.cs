@@ -11,6 +11,7 @@ internal static class Program
             cancellation.Cancel();
         };
 
+        LogFile? log = null;
         try
         {
             var command = CommandLine.Parse(args);
@@ -27,6 +28,13 @@ internal static class Program
                     var result = await runner.RunAsync(buildDataCommand.Options, cancellation.Token);
                     Console.WriteLine($"Generated {result.PostCount} posts -> {result.OutputPath}");
                     return 0;
+                }
+
+                case CollectCommand collectCommand:
+                {
+                    log = collectCommand.Options.LogFolder is { } logFolder ? LogFile.Attach(logFolder) : null;
+                    var complete = await new CollectRunner(collectCommand.Options).RunAsync(cancellation.Token);
+                    return complete ? 0 : 3;
                 }
 
                 case PipelineCommand pipelineCommand:
@@ -56,6 +64,10 @@ internal static class Program
         {
             Console.Error.WriteLine(exception.Message);
             return 1;
+        }
+        finally
+        {
+            log?.Dispose();
         }
     }
 }

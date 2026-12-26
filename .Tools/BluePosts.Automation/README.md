@@ -1,187 +1,78 @@
 # BluePosts.Automation
 
-A .NET 10 console application that replaces `BuildData.ps1` and automates the full BluePosts pipeline in Docker/Linux for n8n-triggered runs.
+A .NET 10 console application that collects Blizzard blue posts and releases the addon.
 
-## What the binary does
+## How it works
 
-- `build-data`: rebuilds `BluePosts_Data.lua` and `Media/Posts` from a local `BluePosts` export.
-- `pipeline`:
-  - prepares working directories and cleans the temporary git clone only when needed
-  - clones the repository into a temporary directory if `BLUEPOSTS_REPO_ROOT` does not already contain a git repo
-  - validates that the local git repository is clean
-  - runs `git fetch` and `git pull --ff-only`
-  - syncs the Google Drive `BluePosts` folder as an incremental mirror, downloading only new or changed files and deleting stale local items
-  - downloads up to 6 Google Drive files at the same time during sync
-  - regenerates `BluePosts_Data.lua` and `Media/Posts`
-  - detects added, updated, and removed bundled blue posts by comparing the rebuilt data against the previous generated file
-  - updates `CHANGELOG.md` at the top of the file and rewrites `LATEST_CHANGELOG.md` with only the current release notes, using concrete player-facing lines such as `Added: ...`, `Updated: ...`, and `Removed: ...`
-  - creates the git commit
-  - creates the git tag
-  - pushes the commit and tag
+```text
+Windows scheduled task, every 15 minutes             GitHub Actions
+----------------------------------------             --------------
+RSS feed: which posts are new or updated?
+forums / news.blizzard.com: read them
+convert images, commit, push  ------------------->   "source" branch
+start the workflow  ----------------------------->   rebuild BluePosts_Data.lua and Media/Posts
+                                                     update changelogs, commit, tag, push to main
+                                                              |
+                                                              v
+                                                     CurseForge webhook packages the tag
+```
+
+- The `source` branch holds the collected posts: `posts/<folder>/` with `index.html`, `metadata.json`, and converted images, plus `state.json`, which records the feed items already handled. It is written by the collector only.
+- The tracker feed is only used to discover posts. Content comes from Blizzard's own pages.
+- A post is collected again when the feed republishes it with a new date. It is only rewritten when its title, text, or image count changed.
+- When a news article is renamed without a new date, the existing post is updated. Daily hotfix lists reuse one article with a new date, and stay separate posts.
+
+## Install the collector
+
+Requirements: .NET 10 SDK, Git, and GitHub CLI signed in with the account that owns the repository (`gh auth login`).
+
+```powershell
+.\.Tools\BluePosts.Automation\Install-CollectorTask.ps1
+```
+
+This publishes the collector to `D:\Automation\BluePosts` and registers the `BluePosts - Collector` task. Run it again after changing the code or to change an option:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `-RetentionDays` | `30` | Remove posts collected more than this many days ago. `0` keeps everything. |
+| `-IntervalMinutes` | `15` | Time between runs. |
+| `-InstallPath` | `D:\Automation\BluePosts` | Where the program, the `source` clone, and the logs live. |
+| `-Disabled` | off | Register the task without letting it run. |
+
+The task runs while the user is signed in, because the GitHub token stays in the Windows credential store. After time offline it catches up from the feed, which lists the latest 40 posts.
+
+## When something fails
+
+| Where | What happens |
+|---|---|
+| One post cannot be read | It is left out of `state.json` and tried again on the next run. Exit code `3`. |
+| Push or workflow start fails | `.git/release-pending` stays in the `source` clone, and the next run finishes the job. Exit code `1`. |
+| The GitHub workflow fails | The daily scheduled run, or the next new post, releases what is missing. |
+
+Logs are in `D:\Automation\BluePosts\logs`, one file per day, kept for 30 days. Exit codes show up as "Last Run Result" in Task Scheduler.
 
 ## Release behavior
 
-- A normal data refresh creates a direct tag such as `1.3.3`.
-- If the release also includes addon `.lua` changes other than `BluePosts_Data.lua`, the pipeline creates a beta tag such as `1.3.3-beta` and adds those Lua files to the changelog entry.
-- In practice, addon `.lua` changes are only included when the pipeline is allowed to run on a dirty working tree, for example with `--allow-dirty`, because the default behavior still requires a clean repository before the run starts.
-- Generated changelog entries prefer concrete lines only. They list changed post titles and addon Lua files instead of generic boilerplate summaries whenever specific details are available.
-- If no releasable generated content or addon Lua release files changed, the pipeline exits without creating a commit, tag, or push.
+- A data refresh creates a tag such as `1.3.3`. Versions follow the latest tag: `1.0.9 -> 1.1.0`. There is no `v` prefix.
+- If addon `.lua` files other than `BluePosts_Data.lua` also changed, which requires `--allow-dirty`, the tag gets a `-beta` suffix.
+- If nothing releasable changed, no commit, tag, or push is created.
+- To check a release without publishing it, run the workflow from the Actions tab with `dry_run` enabled.
 
-## Google Drive authentication
-
-The container uses a Google Drive service account through the Drive API.
-
-1. Create a service account in Google Cloud.
-2. Enable the Google Drive API.
-3. Share the `BluePosts` Drive folder with the service account email address.
-4. Mount the service account JSON into the container at `/run/secrets/google-service-account.json`, or pass its raw contents or a custom path through `BLUEPOSTS_GOOGLE_CREDENTIALS`.
-
-Default mount path used automatically by the container when `BLUEPOSTS_GOOGLE_CREDENTIALS` is not set:
-
-```text
-/run/secrets/google-service-account.json
-```
-
-The file must be the original JSON downloaded from Google Cloud. Never commit this file or its contents to the repository, even in examples.
-
-## Build the Docker image
-
-From the repository root:
-
-```bash
-docker build -t blueposts-automation .Tools/BluePosts.Automation
-```
-
-To publish the image to Docker Hub with an explicit tag:
-
-```bash
-docker login
-docker build -t sakhana88/blueposts.automation:tagname .Tools/BluePosts.Automation
-docker push sakhana88/blueposts.automation:tagname
-```
-
-If the local `blueposts-automation` image already exists, you can also retag it before pushing:
-
-```bash
-docker tag blueposts-automation sakhana88/blueposts.automation:tagname
-docker push sakhana88/blueposts.automation:tagname
-```
-
-## Run with Docker
-
-Recommended example for an ephemeral container run:
-
-Paths defined in `--env-file` are read by the process inside the Linux container. Use container paths such as `/tmp/...` or `/run/secrets/...` in `.env`, even if the mounted host path is a Windows path.
-
-For GitHub HTTPS authentication, keep `BLUEPOSTS_REPO_URL` free of embedded credentials and provide `BLUEPOSTS_GITHUB_TOKEN` through a secret or environment variable instead.
-
-```bash
-docker run --rm \
-  -v D:/VM/n8n-gdrive-493909-c9fa3e30cfcf.json:/run/secrets/google-service-account.json:ro \
-  --env-file .Tools/BluePosts.Automation/.env \
-  sakhana88/blueposts.automation:latest
-```
-
-If you prefer a named local container so it can be inspected more easily between failures, keep the same mounts and env file and replace `--rm` with `--name blueposts-automation`:
-
-```bash
-docker run --name blueposts-automation \
-  -v D:/VM/n8n-gdrive-493909-c9fa3e30cfcf.json:/run/secrets/google-service-account.json:ro \
-  --env-file .Tools/BluePosts.Automation/.env \
-  sakhana88/blueposts.automation:latest
-```
-
-Copy `.Tools/BluePosts.Automation/.env.example` to `.Tools/BluePosts.Automation/.env` before the first local run.
-
-If you want to run a locally built image instead of the published Docker Hub image:
-
-```bash
-docker run --rm \
-  -v /path/to/google-service-account.json:/run/secrets/google-service-account.json:ro \
-  --env-file .Tools/BluePosts.Automation/.env \
-  blueposts-automation
-```
-
-In this mode, the repo can be cloned into a temporary container directory. That temporary clone is cleaned at the start of the next run if it is different from the current repo. The local Google Drive mirror is preserved to support incremental syncs and parallel file downloads.
-
-The Docker image also defines a default git identity so `git commit` and `git tag` work in an ephemeral container. To override it, pass `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`, and `GIT_COMMITTER_EMAIL` through `docker run` or your orchestrator.
-
-The temporary git clone is cleaned at the start of the next run if it is separate from the current repo. The local Google Drive folder is not purged between runs. It is synced as an incremental mirror, downloading new files, refreshing modified files, deleting stale local items, and processing up to 6 file downloads concurrently.
-
-The default `CMD` runs `pipeline`. To run only the local conversion step:
-
-```bash
-docker run --rm \
-  --workdir /workspace \
-  -v "$PWD:/workspace" \
-  blueposts-automation build-data --source-path /workspace/.sample-export
-```
-
-## n8n
-
-Two straightforward integrations:
-
-1. `Execute Command`: runs `docker run ... blueposts-automation`.
-2. `Docker` node: starts the image with the repository volume, Google secret, and environment variables.
-
-Minimum variables to provide to n8n:
-
-- `BLUEPOSTS_REPO_ROOT`
-- `BLUEPOSTS_REPO_URL`
-- `BLUEPOSTS_DRIVE_FOLDER_ID`
-- `BLUEPOSTS_GIT_BRANCH`
-
-If the secret is mounted at `/run/secrets/google-service-account.json`, `BLUEPOSTS_GOOGLE_CREDENTIALS` is optional.
-
-Optional variables:
-
-- `BLUEPOSTS_GITHUB_TOKEN` to authenticate `git clone`, `fetch`, `pull`, and `push` over HTTPS without embedding the token in `BLUEPOSTS_REPO_URL`
-- `BLUEPOSTS_REPO_URL`
-- `BLUEPOSTS_SOURCE_PATH`
-- `BLUEPOSTS_VERSION`
-- `BLUEPOSTS_VERSION_BUMP`
-- `BLUEPOSTS_GIT_REMOTE`
-
-## GitHub Actions
-
-The repository now includes `.github/workflows/blueposts-automation.yml` for manual runs from the Actions tab.
-
-Required repository secret:
-
-- `BLUEPOSTS_GOOGLE_SERVICE_ACCOUNT_JSON`: the full JSON contents of the Google service account key.
-
-The workflow uses the published `sakhana88/blueposts.automation:latest` image, mounts the secret JSON at `/run/secrets/google-service-account.json`, authenticates git operations with the built-in `github.token`, and always runs with `BLUEPOSTS_VERSION_BUMP=patch`.
-
-## Local commands
-
-```bash
-dotnet build .Tools/BluePosts.Automation/BluePosts.Automation.csproj
-dotnet run --project .Tools/BluePosts.Automation/BluePosts.Automation.csproj -- help
-dotnet run --project .Tools/BluePosts.Automation/BluePosts.Automation.csproj -- build-data --source-path /path/to/BluePosts
-```
-
-## Windows examples outside Docker
-
-These Windows paths apply to `dotnet run` executed on the host. For `docker run --env-file`, use Linux container paths such as `/tmp/...` and `/run/secrets/...`.
-
-Full dry run:
+## Commands
 
 ```powershell
-dotnet run --project ".Tools\BluePosts.Automation\BluePosts.Automation.csproj" --pipeline --repo-root "D:\Temp\blueposts-repo" --repo-url "https://github.com/WSakhana/BluePosts.git" --source-path "D:\Temp\blueposts-source" --drive-folder-id "153osz5cXU3C0Ju07AJ0YArt2LQbbsjny" --google-credentials "D:\VM\n8n-gdrive-493909-c9fa3e30cfcf.json" --remote "origin" --branch "main" --version-bump "patch" --dry-run
+$project = '.Tools\BluePosts.Automation'
+
+# All options
+dotnet run --project $project -- help
+
+# Collect into a folder without publishing anything
+dotnet run --project $project -- collect --store-path D:\Temp\blueposts
+
+# Rebuild the addon data from that folder
+dotnet run --project $project -- build-data --source-path D:\Temp\blueposts\posts
 ```
 
-Full execution:
+## Images
 
-```powershell
-dotnet run --project ".Tools\BluePosts.Automation\BluePosts.Automation.csproj" --pipeline --repo-root "D:\Temp\blueposts-repo" --repo-url "https://github.com/WSakhana/BluePosts.git" --source-path "D:\Temp\blueposts-source" --drive-folder-id "153osz5cXU3C0Ju07AJ0YArt2LQbbsjny" --google-credentials "D:\VM\n8n-gdrive-493909-c9fa3e30cfcf.json" --remote "origin" --branch "main" --version-bump "patch"
-```
-
-## Operational notes
-
-- The pipeline fails if the repository already contains local changes, unless `--allow-dirty` is used.
-- If regeneration does not change `BluePosts_Data.lua`, `Media/Posts`, or releasable addon `.lua` files, no commit, tag, or push is created.
-- Release tags use `1.0.2` for normal releases and `1.0.2-beta` when addon Lua files are included. Do not use a `v` prefix.
-- Versioning is calculated from the latest valid numeric tag core, then incremented automatically following `1.0.2 -> 1.0.3 -> ... -> 1.0.9 -> 1.1.0`. The optional `-beta` suffix is ignored when resolving the next version number.
-- The pipeline preserves `BLUEPOSTS_SOURCE_PATH` between runs and keeps it in sync with Google Drive incrementally.
-- During changelog generation, the pipeline compares the rebuilt data with the previous generated file so it can describe added, updated, and removed bundled posts instead of writing empty release notes.
-- If `BLUEPOSTS_REPO_ROOT` is a separate temporary directory outside the current repo, it is also cleaned before recloning.
+ImageSharp stays on 3.1 because newer versions need a paid license. The open advisories concern TIFF, ICC profiles, and histogram equalization. `ImageConverter` only enables the PNG, JPEG, GIF, WebP, and BMP decoders and skips metadata, so that code is never reached.

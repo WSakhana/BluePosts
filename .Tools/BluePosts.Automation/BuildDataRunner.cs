@@ -5,9 +5,6 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using HtmlAgilityPack;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 
 namespace BluePosts.Automation;
 
@@ -58,7 +55,7 @@ internal sealed class BuildDataRunner
             Console.WriteLine($"[build] [{index + 1}/{sourceFolders.Count}] Processing {sourceFolder.Id}");
 
             var html = await File.ReadAllTextAsync(sourceFolder.HtmlPath, cancellationToken);
-            var content = ConvertHtmlToBlocks(html, sourceFolder.FolderPath, sourceFolder.Id, options.MediaRoot, generatedMediaFiles);
+            var content = ConvertHtmlToBlocks(html, sourceFolder.FolderPath, sourceFolder.Id, options.MediaRoot, sourceFolder.Metadata.Images, generatedMediaFiles);
             posts.Add(new PostRecord(
                 Id: sourceFolder.Id,
                 PostKey: sourceFolder.PostKey,
@@ -686,6 +683,7 @@ internal sealed class BuildDataRunner
         string folderPath,
         string postId,
         string mediaRoot,
+        IReadOnlyDictionary<string, SourceImage>? preparedImages,
         HashSet<string> generatedMediaFiles)
     {
         var normalizedHtml = html.Replace("&nbsp;", "&#160;", StringComparison.Ordinal);
@@ -694,6 +692,8 @@ internal sealed class BuildDataRunner
 
         var blocks = new List<PostBlock>();
         var imageCache = new Dictionary<string, GeneratedImageEntry>(StringComparer.OrdinalIgnoreCase);
+        AddPreparedImages(folderPath, postId, mediaRoot, preparedImages, imageCache, generatedMediaFiles);
+
         var root = document.DocumentNode.SelectSingleNode("/root");
         if (root is null)
         {
@@ -708,8 +708,35 @@ internal sealed class BuildDataRunner
         return blocks;
     }
 
-    private static void ProcessNode(
-        HtmlNode node,
+    // The collector already converted these images, so copy the bytes instead of encoding them a second time.
+    private static void AddPreparedImages(
+        string folderPath,
+        string postId,
+        string mediaRoot,
+        IReadOnlyDictionary<string, SourceImage>? preparedImages,
+        Dictionary<string, GeneratedImageEntry> imageCache,
+        HashSet<string> generatedMediaFiles)
+    {
+        foreach (var (fileName, image) in preparedImages ?? new Dictionary<string, SourceImage>())
+        {
+            var sourceFile = Path.Combine(folderPath, fileName);
+            if (!File.Exists(sourceFile))
+            {
+                continue;
+            }
+
+            var destinationFile = Path.Combine(mediaRoot, postId, fileName);
+            Directory.CreateDirectory(Path.GetDirectoryName(destinationFile)!);
+            ImageConverter.WriteBytesIfChanged(destinationFile, File.ReadAllBytes(sourceFile));
+            generatedMediaFiles.Add(Path.GetFullPath(destinationFile));
+            imageCache[sourceFile] = new GeneratedImageEntry(GetAddonMediaPath(postId, fileName), image.Width, image.Height, image.U, image.V);
+        }
+    }
+
+    private static string GetAddonMediaPath(string postId, string fileName) =>
+        $"Interface\\AddOns\\BluePosts\\Media\\Posts\\{postId}\\{fileName}";
+
+    private static void ProcessNode(        HtmlNode node,
         List<PostBlock> blocks,
         string folderPath,
         string postId,
@@ -893,10 +920,21 @@ internal sealed class BuildDataRunner
         Directory.CreateDirectory(postMedia);
 
         var destinationFile = Path.Combine(postMedia, $"{baseName}.jpg");
+        GeneratedImageEntry result;
+        try
+        {
+            using var source = File.OpenRead(sourceFile);
+            result = ImageConverter.ConvertToJpeg(source, destinationFile);
+        }
+        catch (ImageFormatException exception)
+        {
+            Console.WriteLine($"[build] Skipping unreadable image {postId}/{Path.GetFileName(sourceFile)}: {exception.Message}");
+            return null;
+        }
+
         generatedMediaFiles.Add(Path.GetFullPath(destinationFile));
-        var result = ConvertImageToJpeg(sourceFile, destinationFile);
         var entry = new GeneratedImageEntry(
-            File: $"Interface\\AddOns\\BluePosts\\Media\\Posts\\{postId}\\{baseName}.jpg",
+            File: GetAddonMediaPath(postId, $"{baseName}.jpg"),
             Width: result.Width,
             Height: result.Height,
             U: result.U,
@@ -904,98 +942,6 @@ internal sealed class BuildDataRunner
 
         imageCache[sourceFile] = entry;
         return entry;
-    }
-
-    private static GeneratedImageEntry ConvertImageToJpeg(string sourceFile, string destinationFile)
-    {
-        using var image = Image.Load<Rgb24>(sourceFile);
-
-        const double maxWidth = 720.0;
-        const double maxHeight = 420.0;
-        var scale = Math.Min(1.0, Math.Min(maxWidth / image.Width, maxHeight / image.Height));
-        var drawWidth = Math.Max(1, (int)Math.Round(image.Width * scale, MidpointRounding.AwayFromZero));
-        var drawHeight = Math.Max(1, (int)Math.Round(image.Height * scale, MidpointRounding.AwayFromZero));
-        var texWidth = GetNextPowerOfTwo(drawWidth);
-        var texHeight = GetNextPowerOfTwo(drawHeight);
-
-        using var resized = image.Clone(context => context.Resize(new ResizeOptions
-        {
-            Mode = ResizeMode.Stretch,
-            Size = new Size(drawWidth, drawHeight)
-        }));
-
-        using var bitmap = new Image<Rgb24>(texWidth, texHeight, Color.Black);
-        bitmap.Mutate(context => context.DrawImage(resized, new Point(0, 0), 1f));
-        ExpandEdgePadding(bitmap, drawWidth, drawHeight);
-
-        Directory.CreateDirectory(Path.GetDirectoryName(destinationFile) ?? throw new InvalidOperationException("Destination file must include a directory."));
-        using var stream = new MemoryStream();
-        bitmap.SaveAsJpeg(stream, new JpegEncoder());
-        WriteBytesIfChanged(destinationFile, stream.ToArray());
-
-        return new GeneratedImageEntry(
-            File: destinationFile,
-            Width: drawWidth,
-            Height: drawHeight,
-            U: Math.Round((double)drawWidth / texWidth, 6),
-            V: Math.Round((double)drawHeight / texHeight, 6));
-    }
-
-    private static void ExpandEdgePadding(Image<Rgb24> bitmap, int contentWidth, int contentHeight)
-    {
-        if (contentWidth <= 0 || contentHeight <= 0)
-        {
-            return;
-        }
-
-        if (contentWidth < bitmap.Width)
-        {
-            for (var y = 0; y < contentHeight; y++)
-            {
-                var color = bitmap[contentWidth - 1, y];
-                for (var x = contentWidth; x < bitmap.Width; x++)
-                {
-                    bitmap[x, y] = color;
-                }
-            }
-        }
-
-        if (contentHeight < bitmap.Height)
-        {
-            for (var x = 0; x < bitmap.Width; x++)
-            {
-                var color = bitmap[x, contentHeight - 1];
-                for (var y = contentHeight; y < bitmap.Height; y++)
-                {
-                    bitmap[x, y] = color;
-                }
-            }
-        }
-    }
-
-    private static int GetNextPowerOfTwo(int value)
-    {
-        var power = 1;
-        while (power < value)
-        {
-            power *= 2;
-        }
-
-        return Math.Max(16, power);
-    }
-
-    private static void WriteBytesIfChanged(string path, byte[] content)
-    {
-        if (File.Exists(path))
-        {
-            var existing = File.ReadAllBytes(path);
-            if (existing.AsSpan().SequenceEqual(content))
-            {
-                return;
-            }
-        }
-
-        File.WriteAllBytes(path, content);
     }
 
     private static void AddBlock(
@@ -1168,7 +1114,8 @@ internal sealed class BuildDataRunner
         [property: JsonPropertyName("title")] string? Title,
         [property: JsonPropertyName("category")] string? Category,
         [property: JsonPropertyName("exported_at")] JsonElement ExportedAt,
-        [property: JsonPropertyName("source_url")] string? SourceUrl);
+        [property: JsonPropertyName("source_url")] string? SourceUrl,
+        [property: JsonPropertyName("images")] IReadOnlyDictionary<string, SourceImage>? Images);
 
     private sealed record SourcePostFolder(
         string FolderPath,
@@ -1209,5 +1156,11 @@ internal sealed record PostChangeSummary(
 internal sealed record PostRecord(string Id, string PostKey, string Title, string Category, long Timestamp, string Url, IReadOnlyList<PostBlock> Content);
 
 internal sealed record PostBlock(string Type, string? Text, int? Level, int? Width, int? Height, double? U, double? V, string? File);
+
+internal sealed record SourceImage(
+    [property: JsonPropertyName("width")] int Width,
+    [property: JsonPropertyName("height")] int Height,
+    [property: JsonPropertyName("u")] double U,
+    [property: JsonPropertyName("v")] double V);
 
 internal sealed record GeneratedImageEntry(string File, int Width, int Height, double U, double V);

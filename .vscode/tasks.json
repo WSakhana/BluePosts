@@ -12,7 +12,7 @@
 				"--",
 				"build-data",
 				"--source-path",
-				"G:\\My Drive\\BluePosts"
+				"D:\\Automation\\BluePosts\\source\\posts"
 			],
 			"isBackground": false,
 			"group": "build"

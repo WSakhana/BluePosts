@@ -2,43 +2,54 @@ namespace BluePosts.Automation;
 
 internal static class CommandLine
 {
-    private const string DefaultGoogleCredentialsPath = "/run/secrets/google-service-account.json";
+    private const string DefaultFeedUrl = "https://www.bluetracker.gg/rss/wow/";
+    private const string DefaultRepoUrl = "https://github.com/WSakhana/BluePosts.git";
 
     public static string HelpText =>
         """
         BluePosts.Automation
 
         Commands:
-                pipeline    Pull the repo, sync Google Drive source data, rebuild addon data, commit, tag, and push.
-          build-data  Rebuild BluePosts_Data.lua and Media/Posts from a local exported BluePosts folder.
+          collect     Collect new and updated blue posts into a local store, then optionally publish them.
+          pipeline    Rebuild addon data from collected posts, update changelogs, commit, tag, and push.
+          build-data  Rebuild BluePosts_Data.lua and Media/Posts only.
           help        Show this help.
 
+        collect options:
+          --store-path <path>            Local store. With --publish, a clone of the source branch.
+          --retention-days <n>           Remove posts collected more than n days ago. 0 keeps everything. Default: 0.
+          --feed-url <url>               RSS feed used to discover posts.
+          --publish                      Pull, commit, and push the store, then start the release workflow.
+          --repo-url <url>               GitHub repository that holds the source branch and the workflow.
+          --branch <name>                Source branch. Default: source.
+          --workflow <file>              Workflow started after a push. Default: blueposts-automation.yml.
+          --github-account <name>        GitHub CLI account whose token is used. Default: WSakhana.
+          --github-token <value>         GitHub token to use instead of the GitHub CLI one.
+          --log-folder <path>            Write output to daily log files instead of the console.
+
         pipeline options:
-                --repo-root <path>             Repository root. Temporary clone folders are cleaned before startup.
-          --repo-url <url>               Optional git URL used to clone the repository when repo-root does not exist yet.
-            --github-token <value>         Optional GitHub token used for authenticated HTTPS clone, fetch, pull, and push.
-                --source-path <path>           Temporary local folder used as an incremental mirror of the Google Drive tree.
-          --drive-folder-id <id>         Google Drive folder ID containing the exported BluePosts data.
-          --google-credentials <value>   Path to a service account JSON file or the raw JSON content itself.
+          --repo-root <path>             Addon checkout to release from.
+          --source-path <path>           Folder that contains the collected posts.
+          --github-token <value>         Optional GitHub token used for authenticated HTTPS git operations.
           --remote <name>                Git remote name. Default: origin.
-          --branch <name>                Branch to pull and push.
+          --branch <name>                Branch to push.
           --version <x.y.z>              Explicit release version. If omitted, the version is auto-incremented.
-                --version-bump <kind>          major, minor, or patch. Default: patch.
-          --dry-run                      Run download/build/version resolution without git commit, tag, or push.
+          --version-bump <kind>          major, minor, or patch. Default: patch.
+          --dry-run                      Build and resolve the version without git commit, tag, or push.
           --allow-dirty                  Skip the clean working tree guard.
 
         build-data options:
-          --source-path <path>           Local exported BluePosts folder.
+          --source-path <path>           Folder that contains the collected posts.
           --output-path <path>           Destination Lua data file. Default: <repo-root>/BluePosts_Data.lua.
           --media-root <path>            Destination generated media folder. Default: <repo-root>/Media/Posts.
 
         Environment variables:
+          BLUEPOSTS_STORE_PATH
+          BLUEPOSTS_RETENTION_DAYS
           BLUEPOSTS_REPO_ROOT
           BLUEPOSTS_REPO_URL
           BLUEPOSTS_GITHUB_TOKEN
           BLUEPOSTS_SOURCE_PATH
-          BLUEPOSTS_DRIVE_FOLDER_ID
-          BLUEPOSTS_GOOGLE_CREDENTIALS
           BLUEPOSTS_GIT_REMOTE
           BLUEPOSTS_GIT_BRANCH
           BLUEPOSTS_VERSION
@@ -64,11 +75,39 @@ internal static class CommandLine
 
         return commandName switch
         {
+            "collect" => BuildCollectCommand(optionArgs),
             "pipeline" => BuildPipelineCommand(optionArgs),
             "build-data" => BuildBuildDataCommand(optionArgs),
             "help" => new HelpCommand(),
             _ => throw new CliException($"Unknown command '{commandName}'.")
         };
+    }
+
+    private static Command BuildCollectCommand(string[] args)
+    {
+        var options = ParseOptions(args);
+        if (HasHelp(options))
+        {
+            return new HelpCommand();
+        }
+
+        var retentionValue = GetOption(options, "retention-days", "BLUEPOSTS_RETENTION_DAYS") ?? "0";
+        if (!int.TryParse(retentionValue, out var retentionDays) || retentionDays < 0)
+        {
+            throw new CliException($"Invalid retention '{retentionValue}'. Use a number of days, or 0 to keep everything.");
+        }
+
+        return new CollectCommand(new CollectOptions(
+            StorePath: Path.GetFullPath(GetRequiredOption(options, "store-path", "BLUEPOSTS_STORE_PATH")),
+            FeedUrl: GetOption(options, "feed-url", null) ?? DefaultFeedUrl,
+            RetentionDays: retentionDays,
+            Publish: options.ContainsKey("publish"),
+            RepoUrl: GetOption(options, "repo-url", "BLUEPOSTS_REPO_URL") ?? DefaultRepoUrl,
+            BranchName: GetOption(options, "branch", null) ?? "source",
+            WorkflowFile: GetOption(options, "workflow", null) ?? "blueposts-automation.yml",
+            GithubAccount: GetOption(options, "github-account", null) ?? "WSakhana",
+            GithubToken: GetOption(options, "github-token", "BLUEPOSTS_GITHUB_TOKEN"),
+            LogFolder: GetPathOption(options, "log-folder", null)));
     }
 
     private static Command BuildPipelineCommand(string[] args)
@@ -80,30 +119,23 @@ internal static class CommandLine
         }
 
         var repoRoot = GetPathOption(options, "repo-root", "BLUEPOSTS_REPO_ROOT") ?? FindDefaultRepoRoot();
-        var sourcePath = GetPathOption(options, "source-path", "BLUEPOSTS_SOURCE_PATH")
-            ?? Path.Combine(Path.GetTempPath(), "blueposts-source");
+        var sourcePath = GetRequiredOption(options, "source-path", "BLUEPOSTS_SOURCE_PATH");
 
         var resolvedRepoRoot = Path.GetFullPath(repoRoot);
         var outputPath = GetPathOption(options, "output-path", null)
             ?? Path.Combine(resolvedRepoRoot, "BluePosts_Data.lua");
         var mediaRoot = GetPathOption(options, "media-root", null)
             ?? Path.Combine(resolvedRepoRoot, "Media", "Posts");
-        var driveFolderId = GetRequiredOption(options, "drive-folder-id", "BLUEPOSTS_DRIVE_FOLDER_ID");
-        var googleCredentials = GetGoogleCredentialsOption(options);
         var remoteName = GetOption(options, "remote", "BLUEPOSTS_GIT_REMOTE") ?? "origin";
         var branchName = GetOption(options, "branch", "BLUEPOSTS_GIT_BRANCH");
         var version = GetOption(options, "version", "BLUEPOSTS_VERSION");
         var versionBump = (GetOption(options, "version-bump", "BLUEPOSTS_VERSION_BUMP") ?? "patch").ToLowerInvariant();
-        var repoUrl = GetOption(options, "repo-url", "BLUEPOSTS_REPO_URL");
         var githubToken = GetOption(options, "github-token", "BLUEPOSTS_GITHUB_TOKEN");
 
         return new PipelineCommand(new PipelineOptions(
             RepoRoot: resolvedRepoRoot,
-            RepoUrl: repoUrl,
             GithubToken: githubToken,
             SourcePath: Path.GetFullPath(sourcePath),
-            DriveFolderId: driveFolderId,
-            GoogleCredentials: googleCredentials,
             OutputPath: Path.GetFullPath(outputPath),
             MediaRoot: Path.GetFullPath(mediaRoot),
             RemoteName: remoteName,
@@ -188,22 +220,6 @@ internal static class CommandLine
         return value;
     }
 
-    private static string GetGoogleCredentialsOption(Dictionary<string, string?> options)
-    {
-        var value = GetOption(options, "google-credentials", "BLUEPOSTS_GOOGLE_CREDENTIALS");
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            return value;
-        }
-
-        if (File.Exists(DefaultGoogleCredentialsPath))
-        {
-            return DefaultGoogleCredentialsPath;
-        }
-
-        throw new CliException("Missing required option --google-credentials.");
-    }
-
     private static string? GetPathOption(Dictionary<string, string?> options, string optionName, string? environmentName)
     {
         var value = GetOption(options, optionName, environmentName);
@@ -254,17 +270,28 @@ internal sealed record HelpCommand : Command;
 
 internal sealed record BuildDataCommand(BuildDataOptions Options) : Command;
 
+internal sealed record CollectCommand(CollectOptions Options) : Command;
+
 internal sealed record PipelineCommand(PipelineOptions Options) : Command;
 
 internal sealed record BuildDataOptions(string SourcePath, string OutputPath, string MediaRoot);
 
+internal sealed record CollectOptions(
+    string StorePath,
+    string FeedUrl,
+    int RetentionDays,
+    bool Publish,
+    string RepoUrl,
+    string BranchName,
+    string WorkflowFile,
+    string GithubAccount,
+    string? GithubToken,
+    string? LogFolder);
+
 internal sealed record PipelineOptions(
     string RepoRoot,
-    string? RepoUrl,
     string? GithubToken,
     string SourcePath,
-    string DriveFolderId,
-    string GoogleCredentials,
     string OutputPath,
     string MediaRoot,
     string RemoteName,
@@ -272,13 +299,7 @@ internal sealed record PipelineOptions(
     string? Version,
     VersionBump VersionBump,
     bool DryRun,
-    bool AllowDirty)
-{
-    public PipelineOptions()
-        : this(string.Empty, null, null, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, "origin", null, null, VersionBump.Patch, false, false)
-    {
-    }
-}
+    bool AllowDirty);
 
 internal enum VersionBump
 {

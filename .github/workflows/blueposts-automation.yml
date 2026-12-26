@@ -1,64 +1,58 @@
 name: BluePosts Automation
 
+# Started by the local collector after it pushes new posts to the source branch.
+# The daily run only publishes something when an earlier run failed.
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build without committing, tagging, or pushing
+        type: boolean
+        default: false
+  schedule:
+    - cron: "23 5 * * *"
 
 permissions:
   contents: write
 
 concurrency:
-  group: blueposts-automation-${{ github.ref_name }}
-  cancel-in-progress: true
+  group: blueposts-automation
+  cancel-in-progress: false
 
 jobs:
-  run:
+  release:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
-      BLUEPOSTS_IMAGE: blueposts-automation:${{ github.run_id }}-${{ github.run_attempt }}
-      BLUEPOSTS_REPO_URL: https://github.com/${{ github.repository }}.git
-      BLUEPOSTS_GIT_BRANCH: ${{ github.ref_name }}
-      BLUEPOSTS_DRIVE_FOLDER_ID: 153osz5cXU3C0Ju07AJ0YArt2LQbbsjny
+      GIT_AUTHOR_NAME: BluePosts Automation
+      GIT_AUTHOR_EMAIL: blueposts-automation@local
+      GIT_COMMITTER_NAME: BluePosts Automation
+      GIT_COMMITTER_EMAIL: blueposts-automation@local
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
     steps:
-      - name: Debounce trigger
-        shell: bash
-        run: sleep 300
-
-      - name: Checkout automation source
-        uses: actions/checkout@v4
+      - name: Checkout addon
+        uses: actions/checkout@v7
         with:
-          ref: ${{ github.ref_name }}
-          fetch-depth: 0
+          ref: main
+          path: addon
 
-      - name: Build automation image
-        shell: bash
-        run: docker build -t "${BLUEPOSTS_IMAGE}" .Tools/BluePosts.Automation
+      - name: Checkout collected posts
+        uses: actions/checkout@v7
+        with:
+          ref: source
+          path: source
+          persist-credentials: false
 
-      - name: Write Google service account secret
-        shell: bash
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build and release
         env:
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.BLUEPOSTS_GOOGLE_SERVICE_ACCOUNT_JSON }}
+          BLUEPOSTS_GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: |
-          if [ -z "$GOOGLE_SERVICE_ACCOUNT_JSON" ]; then
-            echo "Missing BLUEPOSTS_GOOGLE_SERVICE_ACCOUNT_JSON secret." >&2
-            exit 1
-          fi
-
-          secret_path="$RUNNER_TEMP/google-service-account.json"
-          printf '%s' "$GOOGLE_SERVICE_ACCOUNT_JSON" > "$secret_path"
-          chmod 600 "$secret_path"
-          echo "GOOGLE_SERVICE_ACCOUNT_PATH=$secret_path" >> "$GITHUB_ENV"
-
-      - name: Run BluePosts automation container
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          docker run --rm \
-            -v "${GOOGLE_SERVICE_ACCOUNT_PATH}:/run/secrets/google-service-account.json:ro" \
-            -e BLUEPOSTS_REPO_URL="${BLUEPOSTS_REPO_URL}" \
-            -e BLUEPOSTS_GITHUB_TOKEN="${GH_TOKEN}" \
-            -e BLUEPOSTS_GIT_BRANCH="${BLUEPOSTS_GIT_BRANCH}" \
-            -e BLUEPOSTS_DRIVE_FOLDER_ID="${BLUEPOSTS_DRIVE_FOLDER_ID}" \
-            -e BLUEPOSTS_VERSION_BUMP="patch" \
-            "${BLUEPOSTS_IMAGE}"
+          dotnet run --project addon/.Tools/BluePosts.Automation -c Release -- \
+            pipeline --repo-root addon --source-path source/posts --branch main $DRY_RUN

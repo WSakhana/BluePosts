@@ -23,7 +23,7 @@ internal sealed class GitClient(string repoRoot, string? githubToken)
         var arguments = new List<string> { "clone" };
         if (!string.IsNullOrWhiteSpace(branchName))
         {
-            arguments.AddRange(["--branch", branchName]);
+            arguments.AddRange(["--single-branch", "--branch", branchName]);
         }
 
         arguments.AddRange([repoUrl, repoRoot]);
@@ -38,12 +38,6 @@ internal sealed class GitClient(string repoRoot, string? githubToken)
             var preview = string.Join(Environment.NewLine, status.Take(20));
             throw new InvalidOperationException($"Repository must be clean before running the pipeline.{Environment.NewLine}{preview}");
         }
-    }
-
-    public async Task FetchAsync(string remoteName, CancellationToken cancellationToken)
-    {
-        var remoteUrl = await GetRemoteUrlAsync(remoteName, cancellationToken);
-        await RunGitAsync(repoRoot, ["fetch", remoteName, "--tags", "--prune"], cancellationToken, remoteUrl);
     }
 
     public async Task PullAsync(string remoteName, string? branchName, CancellationToken cancellationToken)
@@ -111,11 +105,15 @@ internal sealed class GitClient(string repoRoot, string? githubToken)
         await RunGitAsync(repoRoot, ["push", remoteName, tagName], cancellationToken, remoteUrl);
     }
 
-    public async Task<IReadOnlyList<string>> GetTagsAsync(CancellationToken cancellationToken)
+    // Asks the remote directly, so releases are numbered correctly from a shallow checkout.
+    public async Task<IReadOnlyList<string>> GetRemoteTagsAsync(string remoteName, CancellationToken cancellationToken)
     {
-        var result = await RunGitAsync(repoRoot, ["tag", "--list"], cancellationToken);
+        const string tagPrefix = "refs/tags/";
+        var remoteUrl = await GetRemoteUrlAsync(remoteName, cancellationToken);
+        var result = await RunGitAsync(repoRoot, ["ls-remote", "--tags", "--refs", remoteName], cancellationToken, remoteUrl, logOutput: false);
         return result.StandardOutput
             .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line[(line.IndexOf(tagPrefix, StringComparison.Ordinal) + tagPrefix.Length)..])
             .ToList();
     }
 
