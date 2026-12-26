@@ -1,3 +1,26 @@
+## 5.7.8
+- Added: Feedback: Midnight Season 3 Dungeon Testing 22 December
+- Added: Feedback: Midnight Season 3 Dungeon Testing December 22nd
+- Added: WoW: Forever Hardcore Ruleset, Midnight Season 2, Eclipse Update, and More in WoW Weekly
+- Added: The Festive Feast of Winter Veil Fun Has Begun!
+- Added: PVP Gear also needs to get buffed accordingly
+- Added: Is PvP Gear going to be updated as well?
+- Added: 1 more post.
+- Updated: Midnight: Eclipse PTR Development Notes
+- Updated: World of Warcraft: Midnight Hotfixes - 21 December
+- Updated: World of Warcraft: Midnight Hotfixes - December 21
+- Updated: Hotfixes: December 21, 2026
+- Updated: Mage Tuning Incoming - 23 December
+- Updated: Mage Tuning Incoming - December 22
+- Updated: 5 more posts.
+- Removed: WoW: Forever Hardcore Ruleset Goes Live 4 February, Midnight Season 2 Wrap-Up, Eclipse Update, and More in WoW Weekly
+- Removed: WoW: Forever Hardcore Ruleset Goes Live February 4, Midnight Season 2 Wrap-Up, Eclipse Update, and More in WoW Weekly
+- Removed: Another exploit
+- Removed: WoW: Forever Hotfixes - November 20, 2026
+- Removed: WoW: Forever Class Design, Echoes of the Worldcore, and More in WoW Weekly
+- Removed: WoW: Forever Hotfixes - November 19, 2026
+- Removed: 353 more posts.
+
 ## 5.7.7
 - Added: Season 3 Ends on January 4
 - Added: Season 3 Ends on 5 January
@@ -1824,6 +1847,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 
