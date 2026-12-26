@@ -3,14 +3,12 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using HtmlAgilityPack;
 using SixLabors.ImageSharp;
 
 namespace BluePosts.Automation;
 
 internal sealed class BuildDataRunner
 {
-    private static readonly Regex DeveloperNoteRegex = new("^(?i:Developers.? notes:)\\s*", RegexOptions.Compiled);
     private static readonly Regex GeneratedPostIdRegex = new(@"^\s*\[""(?<id>[^""]+)""\]\s*=\s*\{$", RegexOptions.Compiled);
     private static readonly Regex GeneratedIdFieldRegex = new(@"^\s*id\s*=\s*""(?<value>(?:\\.|[^""])*)""\s*,\s*$", RegexOptions.Compiled);
     private static readonly Regex GeneratedPostKeyRegex = new(@"^\s*post_key\s*=\s*""(?<value>(?:\\.|[^""])*)""\s*,\s*$", RegexOptions.Compiled);
@@ -19,7 +17,6 @@ internal sealed class BuildDataRunner
     private static readonly Regex GeneratedUrlRegex = new(@"^\s*url\s*=\s*""(?<value>(?:\\.|[^""])*)""\s*,\s*$", RegexOptions.Compiled);
     private static readonly Regex PackageTimestampRegex = new(@"^\s*package_timestamp\s*=\s*(?<timestamp>\d+)\s*,\s*$", RegexOptions.Compiled);
     private static readonly Regex GeneratedTimestampFieldRegex = new(@"^\s*timestamp\s*=\s*\d+\s*,\s*$", RegexOptions.Compiled);
-    private static readonly Regex WhitespaceRegex = new("\\s+", RegexOptions.Compiled);
     private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
@@ -59,8 +56,8 @@ internal sealed class BuildDataRunner
             posts.Add(new PostRecord(
                 Id: sourceFolder.Id,
                 PostKey: sourceFolder.PostKey,
-                Title: GetCleanText(sourceFolder.Metadata.Title),
-                Category: GetCleanText(sourceFolder.Metadata.Category),
+                Title: HtmlBlockConverter.GetCleanText(sourceFolder.Metadata.Title),
+                Category: HtmlBlockConverter.GetCleanText(sourceFolder.Metadata.Category),
                 Timestamp: sourceFolder.Timestamp,
                 Url: sourceFolder.Metadata.SourceUrl ?? string.Empty,
                 Content: content));
@@ -135,14 +132,16 @@ internal sealed class BuildDataRunner
             var postId = string.IsNullOrWhiteSpace(metadata.FolderName)
                 ? Path.GetFileName(folderPath)
                 : metadata.FolderName!;
-            var timestamp = GetUnixTimestamp(metadata.ExportedAt);
+            var collectedAt = GetUnixTimestamp(metadata.ExportedAt);
 
             candidates.Add(new SourcePostFolder(
                 FolderPath: folderPath,
                 HtmlPath: htmlPath,
                 Id: postId,
                 PostKey: metadata.PostKey ?? string.Empty,
-                Timestamp: timestamp,
+                // Posts imported from the previous workflow only have a collection date, taken minutes after publication.
+                Timestamp: metadata.PublishedAt?.ToUnixTimeSeconds() ?? collectedAt,
+                CollectedAt: collectedAt,
                 Metadata: metadata));
         }
 
@@ -161,7 +160,7 @@ internal sealed class BuildDataRunner
         var duplicateCount = 0;
 
         foreach (var candidate in candidates
-            .OrderByDescending(candidate => candidate.Timestamp)
+            .OrderByDescending(candidate => candidate.CollectedAt)
             .ThenBy(candidate => candidate.Id, StringComparer.OrdinalIgnoreCase))
         {
             var identities = GetPostIdentities(candidate.PostKey, candidate.Metadata.SourceUrl).ToList();
@@ -190,7 +189,7 @@ internal sealed class BuildDataRunner
             else
             {
                 duplicateCount++;
-                Console.WriteLine($"[build] duplicate {FormatPostIdentity(duplicateIdentity!)}: keeping {duplicateOf.Id} ({FormatTimestamp(duplicateOf.Timestamp)}), skipping {candidate.Id} ({FormatTimestamp(candidate.Timestamp)})");
+                Console.WriteLine($"[build] duplicate {FormatPostIdentity(duplicateIdentity!)}: keeping {duplicateOf.Id} ({FormatTimestamp(duplicateOf.CollectedAt)}), skipping {candidate.Id} ({FormatTimestamp(candidate.CollectedAt)})");
             }
 
             foreach (var identity in identities)
@@ -686,26 +685,12 @@ internal sealed class BuildDataRunner
         IReadOnlyDictionary<string, SourceImage>? preparedImages,
         HashSet<string> generatedMediaFiles)
     {
-        var normalizedHtml = html.Replace("&nbsp;", "&#160;", StringComparison.Ordinal);
-        var document = new HtmlDocument();
-        document.LoadHtml($"<root>{normalizedHtml}</root>");
-
-        var blocks = new List<PostBlock>();
         var imageCache = new Dictionary<string, GeneratedImageEntry>(StringComparer.OrdinalIgnoreCase);
         AddPreparedImages(folderPath, postId, mediaRoot, preparedImages, imageCache, generatedMediaFiles);
 
-        var root = document.DocumentNode.SelectSingleNode("/root");
-        if (root is null)
-        {
-            return blocks;
-        }
-
-        foreach (var node in root.ChildNodes)
-        {
-            ProcessNode(node, blocks, folderPath, postId, mediaRoot, imageCache, generatedMediaFiles);
-        }
-
-        return blocks;
+        return new HtmlBlockConverter(source => GetGeneratedImageEntry(
+            Path.Combine(folderPath, Uri.UnescapeDataString(source).Replace('/', Path.DirectorySeparatorChar)),
+            postId, mediaRoot, imageCache, generatedMediaFiles)).Convert(html);
     }
 
     // The collector already converted these images, so copy the bytes instead of encoding them a second time.
@@ -735,168 +720,6 @@ internal sealed class BuildDataRunner
 
     private static string GetAddonMediaPath(string postId, string fileName) =>
         $"Interface\\AddOns\\BluePosts\\Media\\Posts\\{postId}\\{fileName}";
-
-    private static void ProcessNode(        HtmlNode node,
-        List<PostBlock> blocks,
-        string folderPath,
-        string postId,
-        string mediaRoot,
-        Dictionary<string, GeneratedImageEntry> imageCache,
-        HashSet<string> generatedMediaFiles)
-    {
-        if (node.NodeType != HtmlNodeType.Element)
-        {
-            return;
-        }
-
-        var name = node.Name.ToLowerInvariant();
-        switch (name)
-        {
-            case "h1":
-                AddBlock(blocks, "h1", GetCleanText(node.InnerText).ToUpperInvariant());
-                return;
-
-            case "h2":
-                AddBlock(blocks, "h2", GetCleanText(node.InnerText).ToUpperInvariant());
-                return;
-
-            case "h3":
-                AddBlock(blocks, "h3", GetCleanText(node.InnerText));
-                return;
-
-            case "h4":
-                AddBlock(blocks, "h2", GetCleanText(node.InnerText).ToUpperInvariant());
-                return;
-
-            case "hr":
-                AddBlock(blocks, "hr", string.Empty);
-                return;
-
-            case "img":
-                AddImageBlock(node, blocks, folderPath, postId, mediaRoot, imageCache, generatedMediaFiles);
-                return;
-
-            case "p":
-                ProcessParagraph(node, blocks, folderPath, postId, mediaRoot, imageCache, generatedMediaFiles);
-                return;
-
-            case "ul":
-                foreach (var child in node.ChildNodes.Where(child => child.NodeType == HtmlNodeType.Element && child.Name.Equals("li", StringComparison.OrdinalIgnoreCase)))
-                {
-                    ProcessListItem(child, blocks, folderPath, postId, mediaRoot, imageCache, generatedMediaFiles, 0);
-                }
-
-                return;
-
-            default:
-                foreach (var child in node.ChildNodes)
-                {
-                    ProcessNode(child, blocks, folderPath, postId, mediaRoot, imageCache, generatedMediaFiles);
-                }
-
-                return;
-        }
-    }
-
-    private static void ProcessParagraph(
-        HtmlNode node,
-        List<PostBlock> blocks,
-        string folderPath,
-        string postId,
-        string mediaRoot,
-        Dictionary<string, GeneratedImageEntry> imageCache,
-        HashSet<string> generatedMediaFiles)
-    {
-        var images = node.SelectNodes(".//img");
-        if (images is { Count: > 0 })
-        {
-            foreach (var image in images)
-            {
-                AddImageBlock(image, blocks, folderPath, postId, mediaRoot, imageCache, generatedMediaFiles);
-            }
-
-            return;
-        }
-
-        var text = GetCleanText(node.InnerText);
-        if (TestDeveloperNote(text))
-        {
-            AddBlock(blocks, "dev_note", text);
-        }
-        else if (TestHeadingParagraph(node, text))
-        {
-            AddBlock(blocks, "h3", text);
-        }
-        else
-        {
-            AddBlock(blocks, "p", text);
-        }
-    }
-
-    private static void ProcessListItem(
-        HtmlNode node,
-        List<PostBlock> blocks,
-        string folderPath,
-        string postId,
-        string mediaRoot,
-        Dictionary<string, GeneratedImageEntry> imageCache,
-        HashSet<string> generatedMediaFiles,
-        int level)
-    {
-        var text = GetInlineTextWithoutNestedLists(node);
-        if (!string.IsNullOrWhiteSpace(text))
-        {
-            AddBlock(blocks, TestDeveloperNote(text) ? "dev_note" : "list_item", text, level: level);
-        }
-
-        foreach (var child in node.ChildNodes.Where(child => child.NodeType == HtmlNodeType.Element))
-        {
-            if (child.Name.Equals("ul", StringComparison.OrdinalIgnoreCase))
-            {
-                foreach (var nested in child.ChildNodes.Where(nested => nested.NodeType == HtmlNodeType.Element && nested.Name.Equals("li", StringComparison.OrdinalIgnoreCase)))
-                {
-                    ProcessListItem(nested, blocks, folderPath, postId, mediaRoot, imageCache, generatedMediaFiles, level + 1);
-                }
-            }
-            else if (child.Name.Equals("img", StringComparison.OrdinalIgnoreCase))
-            {
-                AddImageBlock(child, blocks, folderPath, postId, mediaRoot, imageCache, generatedMediaFiles);
-            }
-        }
-    }
-
-    private static void AddImageBlock(
-        HtmlNode node,
-        List<PostBlock> blocks,
-        string folderPath,
-        string postId,
-        string mediaRoot,
-        Dictionary<string, GeneratedImageEntry> imageCache,
-        HashSet<string> generatedMediaFiles)
-    {
-        var src = node.GetAttributeValue("src", string.Empty);
-        if (string.IsNullOrWhiteSpace(src))
-        {
-            return;
-        }
-
-        var sourceFile = Path.Combine(folderPath, Uri.UnescapeDataString(src).Replace('/', Path.DirectorySeparatorChar));
-        var entry = GetGeneratedImageEntry(sourceFile, postId, mediaRoot, imageCache, generatedMediaFiles);
-        if (entry is null)
-        {
-            return;
-        }
-
-        AddBlock(
-            blocks,
-            "image",
-            string.Empty,
-            width: entry.Width,
-            height: entry.Height,
-            u: entry.U,
-            v: entry.V,
-            file: entry.File);
-    }
 
     private static GeneratedImageEntry? GetGeneratedImageEntry(
         string sourceFile,
@@ -944,93 +767,6 @@ internal sealed class BuildDataRunner
         return entry;
     }
 
-    private static void AddBlock(
-        List<PostBlock> blocks,
-        string type,
-        string text,
-        int? level = null,
-        int? width = null,
-        int? height = null,
-        double? u = null,
-        double? v = null,
-        string? file = null)
-    {
-        var clean = GetCleanText(text);
-        if (!type.Equals("image", StringComparison.Ordinal) && !type.Equals("hr", StringComparison.Ordinal) && string.IsNullOrWhiteSpace(clean))
-        {
-            return;
-        }
-
-        if (type.Equals("dev_note", StringComparison.Ordinal))
-        {
-            clean = DeveloperNoteRegex.Replace(clean, string.Empty);
-        }
-
-        blocks.Add(new PostBlock(type, type is "image" or "hr" ? null : clean, level, width, height, u, v, file));
-    }
-
-    private static string GetCleanText(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return string.Empty;
-        }
-
-        var decoded = HtmlEntity.DeEntitize(value);
-        return WhitespaceRegex.Replace(decoded, " ").Trim();
-    }
-
-    private static bool TestDeveloperNote(string text) => DeveloperNoteRegex.IsMatch(text);
-
-    private static string GetInlineTextWithoutNestedLists(HtmlNode node)
-    {
-        var parts = new List<string>();
-        foreach (var child in node.ChildNodes)
-        {
-            if (child.NodeType == HtmlNodeType.Element && child.Name.Equals("ul", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            parts.Add(child.InnerText);
-        }
-
-        return GetCleanText(string.Join(' ', parts));
-    }
-
-    private static bool TestHeadingParagraph(HtmlNode node, string text)
-    {
-        if (string.IsNullOrWhiteSpace(text) || text.Length > 90)
-        {
-            return false;
-        }
-
-        var hasStrong = false;
-        foreach (var child in node.ChildNodes)
-        {
-            if (child.NodeType == HtmlNodeType.Text)
-            {
-                continue;
-            }
-
-            if (child.NodeType != HtmlNodeType.Element)
-            {
-                return false;
-            }
-
-            if (child.Name.Equals("strong", StringComparison.OrdinalIgnoreCase))
-            {
-                hasStrong = true;
-            }
-            else
-            {
-                return false;
-            }
-        }
-
-        return hasStrong;
-    }
-
     private static long GetUnixTimestamp(JsonElement value)
     {
         return value.ValueKind switch
@@ -1075,6 +811,12 @@ internal sealed class BuildDataRunner
             builder.Append(block.Level.Value.ToString(CultureInfo.InvariantCulture));
         }
 
+        if (block.Number is not null)
+        {
+            builder.Append(", number = ");
+            builder.Append(block.Number.Value.ToString(CultureInfo.InvariantCulture));
+        }
+
         if (block.Width is not null)
         {
             builder.Append(", width = ");
@@ -1113,6 +855,7 @@ internal sealed class BuildDataRunner
         [property: JsonPropertyName("post_key")] string? PostKey,
         [property: JsonPropertyName("title")] string? Title,
         [property: JsonPropertyName("category")] string? Category,
+        [property: JsonPropertyName("published_at")] DateTimeOffset? PublishedAt,
         [property: JsonPropertyName("exported_at")] JsonElement ExportedAt,
         [property: JsonPropertyName("source_url")] string? SourceUrl,
         [property: JsonPropertyName("images")] IReadOnlyDictionary<string, SourceImage>? Images);
@@ -1123,6 +866,7 @@ internal sealed class BuildDataRunner
         string Id,
         string PostKey,
         long Timestamp,
+        long CollectedAt,
         SourceMetadata Metadata);
 
     private sealed record ExistingGeneratedData(
@@ -1154,8 +898,6 @@ internal sealed record PostChangeSummary(
 }
 
 internal sealed record PostRecord(string Id, string PostKey, string Title, string Category, long Timestamp, string Url, IReadOnlyList<PostBlock> Content);
-
-internal sealed record PostBlock(string Type, string? Text, int? Level, int? Width, int? Height, double? U, double? V, string? File);
 
 internal sealed record SourceImage(
     [property: JsonPropertyName("width")] int Width,

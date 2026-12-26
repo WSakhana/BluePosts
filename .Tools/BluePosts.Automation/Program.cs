@@ -12,6 +12,7 @@ internal static class Program
         };
 
         LogFile? log = null;
+        RunHealth? health = null;
         try
         {
             var command = CommandLine.Parse(args);
@@ -32,9 +33,20 @@ internal static class Program
 
                 case CollectCommand collectCommand:
                 {
-                    log = collectCommand.Options.LogFolder is { } logFolder ? LogFile.Attach(logFolder) : null;
-                    var complete = await new CollectRunner(collectCommand.Options).RunAsync(cancellation.Token);
-                    return complete ? 0 : 3;
+                    if (collectCommand.Options.LogFolder is { } logFolder)
+                    {
+                        log = LogFile.Attach(logFolder);
+                        health = RunHealth.Begin(logFolder);
+                    }
+
+                    if (await new CollectRunner(collectCommand.Options).RunAsync(cancellation.Token))
+                    {
+                        health?.Complete();
+                        return 0;
+                    }
+
+                    health?.Fail("Some posts could not be read.");
+                    return 3;
                 }
 
                 case PipelineCommand pipelineCommand:
@@ -63,6 +75,7 @@ internal static class Program
         catch (Exception exception)
         {
             Console.Error.WriteLine(exception.Message);
+            health?.Fail(exception.Message);
             return 1;
         }
         finally

@@ -49,7 +49,7 @@ internal sealed partial class SourceStore
 
     public async Task<SaveResult> SaveAsync(
         FetchedPost post,
-        Func<string, CancellationToken, Task<byte[]?>> downloadImage,
+        Func<string, DateTimeOffset, CancellationToken, Task<byte[]?>> downloadImage,
         CancellationToken cancellationToken)
     {
         var previous = ReadPosts()
@@ -71,7 +71,7 @@ internal sealed partial class SourceStore
         for (var index = 0; index < post.ImageUrls.Count; index++)
         {
             var fileName = PostFetcher.GetImageFileName(index + 1);
-            var bytes = await downloadImage(post.ImageUrls[index], cancellationToken);
+            var bytes = await downloadImage(post.ImageUrls[index], post.Item.Published, cancellationToken);
             if (bytes is null)
             {
                 Console.WriteLine($"[collect] Image unavailable, skipped: {folderName}/{fileName}");
@@ -116,7 +116,8 @@ internal sealed partial class SourceStore
         foreach (var stored in ReadPosts().OrderByDescending(stored => stored.Metadata.ExportedAt))
         {
             var isDuplicate = !seen.Add($"{stored.Metadata.Title}\n{stored.Metadata.Category}");
-            var isExpired = retentionDays > 0 && stored.Metadata.ExportedAt < cutoff;
+            // Counted from publication, so posts collected late, or all at once, do not expire together.
+            var isExpired = retentionDays > 0 && (stored.Metadata.PublishedAt ?? stored.Metadata.ExportedAt) < cutoff;
             if (!isDuplicate && !isExpired)
             {
                 continue;

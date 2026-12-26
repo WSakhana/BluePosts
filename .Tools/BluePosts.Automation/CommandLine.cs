@@ -17,14 +17,16 @@ internal static class CommandLine
 
         collect options:
           --store-path <path>            Local store. With --publish, a clone of the source branch.
-          --retention-days <n>           Remove posts collected more than n days ago. 0 keeps everything. Default: 0.
+          --retention-days <n>           Remove posts published more than n days ago. 0 keeps everything. Default: 0.
           --feed-url <url>               RSS feed used to discover posts.
           --publish                      Pull, commit, and push the store, then start the release workflow.
           --repo-url <url>               GitHub repository that holds the source branch and the workflow.
           --branch <name>                Source branch. Default: source.
           --workflow <file>              Workflow started after a push. Default: blueposts-automation.yml.
           --github-account <name>        GitHub CLI account whose token is used. Default: WSakhana.
-          --github-token <value>         GitHub token to use instead of the GitHub CLI one.
+          --github-token <value>         GitHub token to use instead of the saved ones.
+          --credential <name>            Windows credential that holds a token limited to the repository, used before
+                                         the GitHub CLI one. Default: BluePosts-Collector.
           --log-folder <path>            Write output to daily log files instead of the console.
 
         pipeline options:
@@ -36,6 +38,7 @@ internal static class CommandLine
           --version <x.y.z>              Explicit release version. If omitted, the version is auto-incremented.
           --version-bump <kind>          major, minor, or patch. Default: patch.
           --dry-run                      Build and resolve the version without git commit, tag, or push.
+          --stable                       Release addon code changes as stable. Without it they get a -beta tag.
           --allow-dirty                  Skip the clean working tree guard.
 
         build-data options:
@@ -107,6 +110,7 @@ internal static class CommandLine
             WorkflowFile: GetOption(options, "workflow", null) ?? "blueposts-automation.yml",
             GithubAccount: GetOption(options, "github-account", null) ?? "WSakhana",
             GithubToken: GetOption(options, "github-token", "BLUEPOSTS_GITHUB_TOKEN"),
+            CredentialName: GetOption(options, "credential", null) ?? "BluePosts-Collector",
             LogFolder: GetPathOption(options, "log-folder", null)));
     }
 
@@ -143,6 +147,7 @@ internal static class CommandLine
             Version: version,
             VersionBump: ParseVersionBump(versionBump),
             DryRun: options.ContainsKey("dry-run"),
+            Stable: options.ContainsKey("stable"),
             AllowDirty: options.ContainsKey("allow-dirty")));
     }
 
@@ -286,6 +291,7 @@ internal sealed record CollectOptions(
     string WorkflowFile,
     string GithubAccount,
     string? GithubToken,
+    string CredentialName,
     string? LogFolder);
 
 internal sealed record PipelineOptions(
@@ -299,6 +305,7 @@ internal sealed record PipelineOptions(
     string? Version,
     VersionBump VersionBump,
     bool DryRun,
+    bool Stable,
     bool AllowDirty);
 
 internal enum VersionBump

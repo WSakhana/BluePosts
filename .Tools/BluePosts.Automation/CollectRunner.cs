@@ -16,7 +16,9 @@ internal sealed class CollectRunner(CollectOptions options)
     {
         if (options.Publish)
         {
-            githubToken = options.GithubToken ?? await GitHubCli.GetTokenAsync(options.GithubAccount, cancellationToken);
+            githubToken = options.GithubToken
+                ?? WindowsCredential.Read(options.CredentialName)
+                ?? await GitHubCli.GetTokenAsync(options.GithubAccount, cancellationToken);
         }
 
         var git = new GitClient(options.StorePath, githubToken);

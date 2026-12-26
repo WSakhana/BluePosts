@@ -4,6 +4,8 @@ namespace BluePosts.Automation;
 
 internal sealed class PipelineRunner(BuildDataRunner buildDataRunner)
 {
+    private static readonly HashSet<string> CodeExtensions = new(StringComparer.OrdinalIgnoreCase) { ".lua", ".toc", ".xml" };
+
     public async Task RunAsync(PipelineOptions options, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(options.RepoRoot))
@@ -34,15 +36,24 @@ internal sealed class PipelineRunner(BuildDataRunner buildDataRunner)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var addonLuaFiles = changedPaths
-            .Where(IsAddonLuaReleasePath)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var uncommittedCode = FilterAddonCode(changedPaths);
 
-        if (generatedChangePaths.Count == 0 && addonLuaFiles.Count == 0)
+        var tags = await git.GetRemoteTagsAsync(options.RemoteName, cancellationToken);
+        var codeSinceStable = await GetCodeChangesAsync(git, options, FindLatestTag(tags, includeBeta: false), uncommittedCode, cancellationToken);
+        var codeSinceLatest = await GetCodeChangesAsync(git, options, FindLatestTag(tags, includeBeta: true), uncommittedCode, cancellationToken);
+
+        // Code nobody approved yet only goes to beta testers. Running with --stable is the approval.
+        var isBetaRelease = codeSinceStable.Count > 0 && !options.Stable;
+        var hasNewCode = (isBetaRelease ? codeSinceLatest : codeSinceStable).Count > 0;
+
+        // Expired posts leave with the next real update: players have no use for a release that only removes posts.
+        var changes = buildResult.PostChanges;
+        var onlyRemovesPosts = changes.RemovedPosts.Count > 0 && changes.AddedPosts.Count == 0 && changes.ModifiedPosts.Count == 0;
+        if (!hasNewCode && (generatedChangePaths.Count == 0 || onlyRemovesPosts))
         {
-            Console.WriteLine("[pipeline] No releasable generated content or addon Lua changes detected. Nothing to commit.");
+            Console.WriteLine(onlyRemovesPosts
+                ? $"[pipeline] Only {changes.RemovedPosts.Count} expired post(s) to remove. Waiting for the next update to release that."
+                : "[pipeline] No new posts and no new addon code. Nothing to release.");
             return;
         }
 
@@ -55,23 +66,26 @@ internal sealed class PipelineRunner(BuildDataRunner buildDataRunner)
             }
         }
 
-        if (addonLuaFiles.Count > 0)
+        if (codeSinceStable.Count > 0)
         {
-            Console.WriteLine($"[pipeline] Detected {addonLuaFiles.Count} addon Lua file change(s); this release will use a beta tag:");
-            foreach (var addonLuaFile in addonLuaFiles)
+            Console.WriteLine(isBetaRelease
+                ? $"[pipeline] {codeSinceStable.Count} addon code file(s) changed since the last stable release. This will be a beta until the workflow runs with 'stable':"
+                : $"[pipeline] Releasing {codeSinceStable.Count} approved addon code file(s) as stable:");
+            foreach (var path in codeSinceStable)
             {
-                Console.WriteLine($"[pipeline]   {addonLuaFile}");
+                Console.WriteLine($"[pipeline]   {path}");
             }
         }
 
-        var version = await ResolveVersionAsync(options, git, cancellationToken);
+        var version = ResolveVersion(options, tags);
         Console.WriteLine($"[pipeline] Resolved release version: {version}");
 
-        var isBetaRelease = addonLuaFiles.Count > 0;
         var tagName = BuildTagName(version, isBetaRelease);
         var commitMessage = isBetaRelease
             ? $"chore: prepare blueposts beta {tagName}"
-            : $"chore: refresh blueposts data for {tagName}";
+            : codeSinceStable.Count > 0
+                ? $"chore: release blueposts {tagName}"
+                : $"chore: refresh blueposts data for {tagName}";
 
         var filesToCommit = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (generatedChangePaths.Count > 0)
@@ -80,10 +94,7 @@ internal sealed class PipelineRunner(BuildDataRunner buildDataRunner)
             filesToCommit.Add("Media/Posts");
         }
 
-        foreach (var addonLuaFile in addonLuaFiles)
-        {
-            filesToCommit.Add(addonLuaFile);
-        }
+        filesToCommit.UnionWith(uncommittedCode);
 
         if (buildResult.PostChanges.HasVisibleChanges)
         {
@@ -93,14 +104,14 @@ internal sealed class PipelineRunner(BuildDataRunner buildDataRunner)
         {
             Console.WriteLine(generatedChangePaths.Count > 0
                 ? "[pipeline] No added/modified/removed blue posts detected. Writing fallback changelog notes."
-                : "[pipeline] No blue post content diff detected. Writing beta changelog notes for addon Lua changes.");
+                : "[pipeline] No blue post content diff detected. Writing changelog notes for the addon code changes.");
         }
 
         var changelogUpdated = await RunStepAsync("Updating changelogs", () =>
             new ChangelogUpdater(
                     Path.Combine(options.RepoRoot, "CHANGELOG.md"),
                     Path.Combine(options.RepoRoot, "LATEST_CHANGELOG.md"))
-                .PrependEntryAsync(tagName, buildResult.PostChanges, addonLuaFiles, generatedChangePaths.Count > 0, cancellationToken));
+                .PrependEntryAsync(tagName, buildResult.PostChanges, codeSinceStable, generatedChangePaths.Count > 0, cancellationToken));
 
         if (changelogUpdated)
         {
@@ -122,11 +133,8 @@ internal sealed class PipelineRunner(BuildDataRunner buildDataRunner)
             await git.TagAsync(tagName, tagName, cancellationToken);
         });
 
-        await RunStepAsync("Pushing commit and tag", async () =>
-        {
-            await git.PushAsync(options.RemoteName, options.BranchName, cancellationToken);
-            await git.PushTagAsync(options.RemoteName, tagName, cancellationToken);
-        });
+        await RunStepAsync("Pushing commit and tag", () =>
+            git.PushWithTagAsync(options.RemoteName, options.BranchName, tagName, cancellationToken));
 
         Console.WriteLine("[pipeline] Pipeline completed successfully.");
     }
@@ -154,14 +162,41 @@ internal sealed class PipelineRunner(BuildDataRunner buildDataRunner)
             ? elapsed.ToString(@"m\:ss")
             : $"{elapsed.TotalSeconds:F1}s";
 
-    private async Task<SemanticVersion> ResolveVersionAsync(PipelineOptions options, GitClient git, CancellationToken cancellationToken)
+    private static async Task<List<string>> GetCodeChangesAsync(
+        GitClient git,
+        PipelineOptions options,
+        string? tagName,
+        IReadOnlyList<string> uncommittedCode,
+        CancellationToken cancellationToken)
+    {
+        var paths = tagName is null
+            ? []
+            : await git.GetPathsChangedSinceTagAsync(options.RemoteName, tagName, cancellationToken);
+        return FilterAddonCode(paths.Concat(uncommittedCode));
+    }
+
+    private static List<string> FilterAddonCode(IEnumerable<string> paths) => paths
+        .Where(IsAddonCodePath)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    private static string? FindLatestTag(IEnumerable<string> tags, bool includeBeta) => tags
+        .Select(tag => (Name: tag, Version: NormalizeTag(tag), IsBeta: tag.Contains('-', StringComparison.Ordinal)))
+        .Where(tag => tag.Version is not null && (includeBeta || !tag.IsBeta))
+        .OrderByDescending(tag => tag.Version!.Value)
+        .ThenBy(tag => tag.IsBeta)
+        .Select(tag => tag.Name)
+        .FirstOrDefault();
+
+    private static SemanticVersion ResolveVersion(PipelineOptions options, IReadOnlyList<string> tags)
     {
         if (!string.IsNullOrWhiteSpace(options.Version))
         {
             return SemanticVersion.Parse(StripTagSuffix(options.Version));
         }
 
-        var knownVersions = (await git.GetRemoteTagsAsync(options.RemoteName, cancellationToken))
+        var knownVersions = tags
             .Select(NormalizeTag)
             .Where(version => version is not null)
             .Select(version => version!.Value)
@@ -221,9 +256,9 @@ internal sealed class PipelineRunner(BuildDataRunner buildDataRunner)
         path.Equals("BluePosts_Data.lua", StringComparison.OrdinalIgnoreCase)
         || path.StartsWith("Media/Posts/", StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsAddonLuaReleasePath(string path)
+    private static bool IsAddonCodePath(string path)
     {
-        if (!path.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)
+        if (!CodeExtensions.Contains(Path.GetExtension(path))
             || path.Equals("BluePosts_Data.lua", StringComparison.OrdinalIgnoreCase))
         {
             return false;

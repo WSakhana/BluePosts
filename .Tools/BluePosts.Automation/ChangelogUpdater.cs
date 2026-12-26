@@ -8,7 +8,7 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
     public async Task<bool> PrependEntryAsync(
         string tag,
         PostChangeSummary postChanges,
-        IReadOnlyList<string> addonLuaFiles,
+        IReadOnlyList<string> addonCodeFiles,
         bool generatedDataChanged,
         CancellationToken cancellationToken)
     {
@@ -32,9 +32,9 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
             restIndex++;
         }
 
-        var updatedLines = new List<string>(lines.Length + postChanges.AddedPosts.Count + postChanges.ModifiedPosts.Count + postChanges.RemovedPosts.Count + addonLuaFiles.Count + 8);
+        var updatedLines = new List<string>(lines.Length + postChanges.AddedPosts.Count + postChanges.ModifiedPosts.Count + postChanges.RemovedPosts.Count + addonCodeFiles.Count + 8);
         updatedLines.AddRange(prefixLines);
-        updatedLines.AddRange(BuildEntryLines(tag, postChanges, addonLuaFiles, generatedDataChanged, includeLeadingBlank: updatedLines.Count > 0));
+        updatedLines.AddRange(BuildEntryLines(tag, postChanges, addonCodeFiles, generatedDataChanged, includeLeadingBlank: updatedLines.Count > 0));
 
         if (restIndex < lines.Length)
         {
@@ -45,7 +45,7 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
         var updatedContent = string.Join(newline, updatedLines) + newline;
         await File.WriteAllTextAsync(changelogPath, updatedContent, new UTF8Encoding(false), cancellationToken);
 
-        var latestContent = string.Join(newline, BuildEntryLines(tag, postChanges, addonLuaFiles, generatedDataChanged, includeLeadingBlank: false)) + newline;
+        var latestContent = string.Join(newline, BuildEntryLines(tag, postChanges, addonCodeFiles, generatedDataChanged, includeLeadingBlank: false)) + newline;
         await File.WriteAllTextAsync(latestChangelogPath, latestContent, new UTF8Encoding(false), cancellationToken);
         return true;
     }
@@ -53,11 +53,11 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
     private static List<string> BuildEntryLines(
         string tag,
         PostChangeSummary postChanges,
-        IReadOnlyList<string> addonLuaFiles,
+        IReadOnlyList<string> addonCodeFiles,
         bool generatedDataChanged,
         bool includeLeadingBlank)
     {
-        var lines = new List<string>(postChanges.AddedPosts.Count + postChanges.ModifiedPosts.Count + postChanges.RemovedPosts.Count + addonLuaFiles.Count + 8);
+        var lines = new List<string>(postChanges.AddedPosts.Count + postChanges.ModifiedPosts.Count + postChanges.RemovedPosts.Count + addonCodeFiles.Count + 8);
         if (includeLeadingBlank)
         {
             lines.Add(string.Empty);
@@ -69,9 +69,9 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
         AppendPostChangeLines(lines, "Updated", postChanges.ModifiedPosts);
         AppendPostChangeLines(lines, "Removed", postChanges.RemovedPosts);
 
-        if (addonLuaFiles.Count > 0)
+        if (addonCodeFiles.Count > 0)
         {
-            lines.Add($"- Addon Lua changes: {FormatAddonLuaFiles(addonLuaFiles)}.");
+            lines.Add($"- Addon changes: {FormatAddonCodeFiles(addonCodeFiles)}.");
         }
 
         if (lines.Count == (includeLeadingBlank ? 2 : 1))
@@ -128,9 +128,9 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
         return title.Length > 0 ? title : post.Id;
     }
 
-    private static string FormatAddonLuaFiles(IReadOnlyList<string> addonLuaFiles)
+    private static string FormatAddonCodeFiles(IReadOnlyList<string> addonCodeFiles)
     {
-        var uniqueFiles = addonLuaFiles
+        var uniqueFiles = addonCodeFiles
             .Select(path => path.Replace('\\', '/'))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)

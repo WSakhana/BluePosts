@@ -99,10 +99,31 @@ internal sealed class GitClient(string repoRoot, string? githubToken)
         await RunGitAsync(repoRoot, ["push", remoteName, "HEAD"], cancellationToken, remoteUrl);
     }
 
-    public async Task PushTagAsync(string remoteName, string tagName, CancellationToken cancellationToken)
+    /// <summary>Pushes the branch and its release tag together: the remote accepts both or neither.</summary>
+    public async Task PushWithTagAsync(string remoteName, string? branchName, string tagName, CancellationToken cancellationToken)
     {
         var remoteUrl = await GetRemoteUrlAsync(remoteName, cancellationToken);
-        await RunGitAsync(repoRoot, ["push", remoteName, tagName], cancellationToken, remoteUrl);
+        var branch = string.IsNullOrWhiteSpace(branchName) ? "HEAD" : branchName;
+        await RunGitAsync(repoRoot, ["push", "--atomic", remoteName, branch, $"refs/tags/{tagName}"], cancellationToken, remoteUrl);
+    }
+
+    /// <summary>Lists the files that differ between a release tag and the working tree.</summary>
+    public async Task<IReadOnlyList<string>> GetPathsChangedSinceTagAsync(string remoteName, string tagName, CancellationToken cancellationToken)
+    {
+        var tagReference = $"refs/tags/{tagName}";
+        if ((await RunGitAsync(repoRoot, ["tag", "--list", tagName], cancellationToken, logOutput: false)).StandardOutput.Length == 0)
+        {
+            var isShallow = (await RunGitAsync(repoRoot, ["rev-parse", "--is-shallow-repository"], cancellationToken, logOutput: false)).StandardOutput == "true";
+            var remoteUrl = await GetRemoteUrlAsync(remoteName, cancellationToken);
+            await RunGitAsync(
+                repoRoot,
+                ["fetch", "--no-tags", .. isShallow ? new[] { "--depth", "1" } : [], remoteName, $"{tagReference}:{tagReference}"],
+                cancellationToken,
+                remoteUrl);
+        }
+
+        var result = await RunGitAsync(repoRoot, ["diff", "--name-only", tagReference, "--"], cancellationToken, logOutput: false);
+        return result.StandardOutput.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToList();
     }
 
     // Asks the remote directly, so releases are numbered correctly from a shallow checkout.
