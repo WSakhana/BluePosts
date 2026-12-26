@@ -267,7 +267,7 @@ function UI:CreateSettingsPanel()
     subtitle:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -45)
     subtitle:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -18, -45)
     subtitle:SetHeight(16)
-    subtitle:SetText("Tune notifications, content, reading behavior, launcher visibility, and saved state.")
+    subtitle:SetText("Tune notifications, reading behavior, launcher visibility, and saved state.")
     subtitle:SetWordWrap(false)
 
     self.settingsStats = Helpers.CreateFont(panel, 12, Constants.THEME.blue, "")
@@ -466,22 +466,6 @@ function UI:CreateSettingsPanel()
         end
     end)
 
-    AddSection("Content")
-    AddCheckbox("Show WoW: Forever posts", "Include articles about WoW: Forever, its Hardcore ruleset included.", function()
-        return self.core.db.showForeverPosts ~= false
-    end, function(enabled)
-        self.core:SetShowForeverPosts(enabled)
-    end)
-    AddCheckbox("Show Classic posts", "Include articles about Classic, Season of Discovery, and their Hardcore realms.", function()
-        return self.core.db.showClassicPosts == true
-    end, function(enabled)
-        if self.core.SetShowClassicPosts then
-            self.core:SetShowClassicPosts(enabled)
-        else
-            self.core.db.showClassicPosts = enabled
-        end
-    end)
-
     AddSection("Reading")
     AddChoiceRow("Date format", "Choose how article dates and their 24-hour time are displayed.", Constants.DATE_FORMAT_OPTIONS, function()
         return self.core:GetDateFormat()
@@ -538,7 +522,7 @@ function UI:CreateSettingsPanel()
     y = y - 50
 
     AddSection("Launcher and sharing")
-    AddCheckbox("Minimap button", "Show the standalone minimap button. BluePosts remains available from the Addon Compartment.", function()
+    AddCheckbox("Minimap button", "Show the minimap button. BluePosts remains available with /bp.", function()
         return not self.core.db.minimap.hide
     end, function(enabled)
         self.core.db.minimap.hide = not enabled

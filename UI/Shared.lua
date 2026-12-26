@@ -23,6 +23,13 @@ local REGION_META = {
     US = "US",
 }
 
+local GAME_META = {
+    ALL = "All games",
+    RETAIL = "Retail",
+    CLASSIC = "Classic",
+    FOREVER = "Forever",
+}
+
 local BACKDROP = {
     bgFile = "Interface\\Buttons\\WHITE8x8",
     edgeFile = "Interface\\Buttons\\WHITE8x8",
@@ -252,6 +259,7 @@ UI.Constants = {
     CLASS_MENU_ROW_HEIGHT = CLASS_MENU_ROW_HEIGHT,
     CLASS_MENU_MAX_VISIBLE = CLASS_MENU_MAX_VISIBLE,
     REGION_META = REGION_META,
+    GAME_META = GAME_META,
     BACKDROP = BACKDROP,
     READ_BUTTON_TEXTURES = READ_BUTTON_TEXTURES,
     SETTINGS_BUTTON_ICON = SETTINGS_BUTTON_ICON,

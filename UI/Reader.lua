@@ -487,6 +487,7 @@ function UI:ApplyPostVisibilityPreferences()
         self.toast.post = nil
     end
 
+    self:RefreshGameButtons()
     self:RefreshPostList()
     self:RefreshSubtitle(false, false, false)
     if not self.selectedPost and self.UpdateEmptyState then
@@ -827,6 +828,7 @@ function UI:HasActiveFilters()
     local searchText = self.searchBox and self.searchBox:GetText() or ""
     return (self.currentCategory and self.currentCategory ~= "ALL")
         or (self.currentRegion and self.currentRegion ~= "ALL")
+        or self.core:GetGameFilter() ~= self.core:GetCurrentGame()
         or self.currentUnreadOnly
     or self.currentNewOnly
         or searchText ~= ""
@@ -881,6 +883,7 @@ end
 function UI:GetFilterSummary(stats)
     local parts = {}
 
+    parts[#parts + 1] = Constants.GAME_META[self.core:GetGameFilter()]
     parts[#parts + 1] = Constants.REGION_META[self.currentRegion or "ALL"] or "All regions"
 
     local category = Constants.CATEGORY_META[self.currentCategory or "ALL"]

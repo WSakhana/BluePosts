@@ -1,4 +1,4 @@
-## Interface: 120005, 120007, 120100, 120105, 120107
+## Interface: 120107, 50504, 38002, 20506, 16001, 11509
 ## Title: |cffffc757Blue|r|cff00b4ffPosts|r
 ## Notes: Read Blizzard blue posts directly in game.
 ## Author: Anahkas
@@ -6,8 +6,9 @@
 ## SavedVariables: BluePostsDB
 ## OptionalDeps: LibDataBroker-1.1, LibDBIcon-1.0
 ## X-Category: Interface
-## X-Expansion: Midnight
+## X-Expansion: Retail / Classic / Forever
 
+ClientCompat.lua
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua

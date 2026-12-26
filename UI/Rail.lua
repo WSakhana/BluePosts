@@ -27,6 +27,31 @@ function UI:CreateRail()
         self.searchBox:ClearFocus()
     end)
 
+    self.gameButtons = {}
+    local gameWidths = {
+        ALL = 76,
+        RETAIL = 56,
+        CLASSIC = 60,
+        FOREVER = 64,
+    }
+    local previous
+    for _, key in ipairs({ "ALL", "RETAIL", "CLASSIC", "FOREVER" }) do
+        local button = Helpers.CreateFilterButton(rail, Constants.GAME_META[key], gameWidths[key])
+        if previous then
+            button:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+        else
+            button:SetPoint("TOPLEFT", rail, "TOPLEFT", 14, -50)
+        end
+        button:SetScript("OnClick", function()
+            self.core:SetGameFilter(key)
+        end)
+        button:SetScript("OnLeave", function()
+            self:StyleFilterButton(button, key == self.core:GetGameFilter())
+        end)
+        self.gameButtons[key] = button
+        previous = button
+    end
+
     self.regionButtons = {}
     local regionOrder = { "ALL", "EU", "US" }
     local regionWidths = {
@@ -34,13 +59,13 @@ function UI:CreateRail()
         EU = 66,
         US = 66,
     }
-    local previous
+    previous = nil
     for _, key in ipairs(regionOrder) do
         local button = Helpers.CreateFilterButton(rail, Constants.REGION_META[key], regionWidths[key])
         if previous then
             button:SetPoint("LEFT", previous, "RIGHT", 4, 0)
         else
-            button:SetPoint("TOPLEFT", rail, "TOPLEFT", 14, -50)
+            button:SetPoint("TOPLEFT", rail, "TOPLEFT", 14, -82)
         end
         button:SetScript("OnClick", function()
             self.currentRegion = key
@@ -75,7 +100,7 @@ function UI:CreateRail()
         if previous then
             button:SetPoint("LEFT", previous, "RIGHT", 4, 0)
         else
-            button:SetPoint("TOPLEFT", rail, "TOPLEFT", 14, -82)
+            button:SetPoint("TOPLEFT", rail, "TOPLEFT", 14, -114)
         end
         button:SetScript("OnClick", function()
             self.currentCategory = key
@@ -92,11 +117,12 @@ function UI:CreateRail()
         previous = button
     end
 
+    self:RefreshGameButtons()
     self:RefreshRegionButtons()
     self:RefreshCategoryButtons()
 
     local scroll = CreateFrame("ScrollFrame", nil, rail, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", rail, "TOPLEFT", 10, -118)
+    scroll:SetPoint("TOPLEFT", rail, "TOPLEFT", 10, -150)
     scroll:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -28, 10)
     self.navScroll = scroll
 
@@ -113,6 +139,13 @@ function UI:StyleFilterButton(button, active)
     else
         button:SetBackdropColor(0.11, 0.11, 0.13, 0.85)
         button:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.70)
+    end
+end
+
+function UI:RefreshGameButtons()
+    local current = self.core:GetGameFilter()
+    for key, button in pairs(self.gameButtons or {}) do
+        self:StyleFilterButton(button, key == current)
     end
 end
 
@@ -184,6 +217,7 @@ function UI:ResetAllFilters()
         else
             self.core.db.filters.region = self.currentRegion
         end
+        self.core:SetGameFilter(self.core:GetCurrentGame())
     end
 
     if self.searchBox then

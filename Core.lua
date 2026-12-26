@@ -45,8 +45,6 @@ local DEFAULT_DB = {
     readerFontSize = 13,
     resumeLastPost = true,
     dateFormat = "MDY_SLASH",
-    showClassicPosts = false,
-    showForeverPosts = true,
 }
 
 local RESETTABLE_SETTING_KEYS = {
@@ -62,8 +60,6 @@ local RESETTABLE_SETTING_KEYS = {
     "readerFontSize",
     "resumeLastPost",
     "dateFormat",
-    "showClassicPosts",
-    "showForeverPosts",
 }
 
 local DATE_FORMATS = {
@@ -153,6 +149,26 @@ local REGION_FILTER_KEYS = {
     EU = true,
     US = true,
 }
+
+local GAME_FILTER_KEYS = {
+    ALL = true,
+    RETAIL = true,
+    CLASSIC = true,
+    FOREVER = true,
+}
+
+local function NormalizeGameFilter(game)
+    game = tostring(game or ""):upper()
+    return GAME_FILTER_KEYS[game] and game or nil
+end
+
+local function GetCurrentGame()
+    if ns.ClientCompat.IsForever then
+        return "FOREVER"
+    end
+
+    return ns.ClientCompat.IsRetail and "RETAIL" or "CLASSIC"
+end
 
 local function NormalizeRegionFilter(region)
     region = tostring(region or ""):upper()
@@ -264,33 +280,41 @@ local function NormalizeDateFormat(formatKey)
     return DATE_FORMATS[formatKey] and formatKey or "MDY_SLASH"
 end
 
-local function GetGameText(post)
-    return NormalizeText((post.title or "") .. " " .. (post.category or ""))
-end
-
--- WoW Weekly covers every version of the game, whatever its title mentions.
-local function IsRoundupPost(post)
-    return Contains(NormalizeText(post.title), "WOW WEEKLY")
-end
-
-local function IsForeverPost(post)
-    if type(post) ~= "table" or IsRoundupPost(post) then
-        return false
+local function AddMentionedGames(games, text)
+    text = NormalizeText(text)
+    local isForever = Contains(text, ": FOREVER") or Contains(text, "WOW FOREVER")
+    if isForever then
+        games.FOREVER = true
     end
 
-    local text = GetGameText(post)
-    return Contains(text, ": FOREVER") or Contains(text, "WOW FOREVER")
+    -- Forever has its own Hardcore ruleset.
+    if Contains(text, "CLASSIC") or Contains(text, "SEASON OF DISCOVERY") or (Contains(text, "HARDCORE") and not isForever) then
+        games.CLASSIC = true
+    end
 end
 
-local function IsClassicPost(post)
-    if type(post) ~= "table" or IsRoundupPost(post) or IsForeverPost(post) then
-        return false
+-- Returns the set of games a post is about.
+local function GetPostGames(post)
+    -- WoW Weekly covers every version of the game, whatever its title mentions.
+    if Contains(NormalizeText(post.title), "WOW WEEKLY") then
+        return { RETAIL = true, CLASSIC = true, FOREVER = true }
     end
 
-    local text = GetGameText(post)
-    return Contains(text, "CLASSIC")
-        or Contains(text, "SEASON OF DISCOVERY")
-        or Contains(text, "HARDCORE")
+    local games = {}
+    AddMentionedGames(games, (post.title or "") .. " " .. (post.category or ""))
+    if next(games) then
+        return games
+    end
+
+    -- Shared announcements, such as sales and holidays, have one section per game.
+    games.RETAIL = true
+    for _, block in ipairs(post.content or {}) do
+        if block.type == "h1" or block.type == "h2" then
+            AddMentionedGames(games, block.text)
+        end
+    end
+
+    return games
 end
 
 local function MentionsClass(text)
@@ -364,7 +388,7 @@ local function FormatDate(timestamp, formatKey)
 end
 
 ns.FormatDate = FormatDate
-ns.IsClassicPost = IsClassicPost
+ns.GetPostGames = GetPostGames
 ns.NormalizeText = NormalizeText
 ns.GetCategoryKey = GetCategoryKey
 ns.GetPostRegion = GetPostRegion
@@ -387,8 +411,26 @@ function Core:FormatDate(timestamp)
     return FormatDate(timestamp, self:GetDateFormat())
 end
 
-function Core:IsClassicPost(post)
-    return IsClassicPost(post)
+function Core:GetCurrentGame()
+    return GetCurrentGame()
+end
+
+-- Follows the running game until the player picks another one.
+function Core:GetGameFilter()
+    local filters = self.db and self.db.filters
+    return NormalizeGameFilter(filters and filters.game) or GetCurrentGame()
+end
+
+function Core:SetGameFilter(game)
+    if not self.db then
+        return
+    end
+
+    game = NormalizeGameFilter(game)
+    self.db.filters.game = game ~= GetCurrentGame() and game or nil
+    if ns.UI and ns.UI.ApplyPostVisibilityPreferences then
+        ns.UI:ApplyPostVisibilityPreferences()
+    end
 end
 
 function Core:IsPostVisible(post)
@@ -396,15 +438,8 @@ function Core:IsPostVisible(post)
         return false
     end
 
-    if not self.db then
-        return true
-    end
-
-    if IsForeverPost(post) then
-        return self.db.showForeverPosts ~= false
-    end
-
-    return self.db.showClassicPosts == true or not IsClassicPost(post)
+    local game = self:GetGameFilter()
+    return game == "ALL" or post.games[game] == true
 end
 
 function Core:GetVisiblePostCount()
@@ -432,28 +467,6 @@ function Core:SetDateFormat(formatKey)
     self:RefreshFormattedDates()
     if ns.UI and ns.UI.RefreshDateDisplays then
         ns.UI:RefreshDateDisplays()
-    end
-end
-
-function Core:SetShowClassicPosts(enabled)
-    if not self.db then
-        return
-    end
-
-    self.db.showClassicPosts = enabled ~= false
-    if ns.UI and ns.UI.ApplyPostVisibilityPreferences then
-        ns.UI:ApplyPostVisibilityPreferences()
-    end
-end
-
-function Core:SetShowForeverPosts(enabled)
-    if not self.db then
-        return
-    end
-
-    self.db.showForeverPosts = enabled ~= false
-    if ns.UI and ns.UI.ApplyPostVisibilityPreferences then
-        ns.UI:ApplyPostVisibilityPreferences()
     end
 end
 
@@ -493,8 +506,12 @@ function Core:InitializeDB()
     BluePostsDB.filters = BluePostsDB.filters or {}
     BluePostsDB.filters.category = NormalizeCategoryFilter(BluePostsDB.filters.category) or "ALL"
     BluePostsDB.dateFormat = NormalizeDateFormat(BluePostsDB.dateFormat)
-    BluePostsDB.showClassicPosts = BluePostsDB.showClassicPosts == true
-    BluePostsDB.showForeverPosts = BluePostsDB.showForeverPosts ~= false
+    -- The game filter replaced these settings. Players who asked for Classic posts keep seeing every game.
+    if BluePostsDB.showClassicPosts == true then
+        BluePostsDB.filters.game = "ALL"
+    end
+    BluePostsDB.showClassicPosts = nil
+    BluePostsDB.showForeverPosts = nil
     local defaultRegion = self:GetDefaultRegionFilter()
     local savedRegion = NormalizeRegionFilter(BluePostsDB.filters.region)
     local autoRegion = NormalizeRegionFilter(BluePostsDB.regionFilterAutoRegion)
@@ -543,6 +560,7 @@ function Core:NormalizeData()
             normalized.categoryKey = NormalizeCategoryKey(normalized.categoryKey) or GetCategoryKey(normalized)
             normalized.region = normalized.region or GetPostRegion(normalized)
             normalized.content = type(normalized.content) == "table" and normalized.content or {}
+            normalized.games = GetPostGames(normalized)
 
             table.insert(self.posts, normalized)
             self.postsByID[id] = normalized

@@ -1,11 +1,11 @@
 # BluePosts - Blizzard Blue Posts Reader for WoW
 
-**BluePosts** is a lightweight World of Warcraft Retail addon for Midnight that lets you read bundled Blizzard blue posts directly in game.
+**BluePosts** is a lightweight World of Warcraft addon for Retail, Classic and WoW Forever that lets you read bundled Blizzard blue posts directly in game.
 
 Stay informed about **class changes, hotfixes, announcements and community updates** without alt-tabbing. BluePosts includes a clean in-game reader with search, category filters, unread tracking, login notifications, Addon Compartment and minimap support, and quick links to the original Blizzard forum posts.
 
 [![CurseForge](https://img.shields.io/badge/CurseForge-BluePosts-orange?logo=curseforge)](https://www.curseforge.com/wow/addons/blueposts)
-[![WoW Retail](https://img.shields.io/badge/WoW-Retail-blue)](https://worldofwarcraft.blizzard.com/)
+[![WoW Retail, Classic and Forever](https://img.shields.io/badge/WoW-Retail%20%7C%20Classic%20%7C%20Forever-blue)](https://worldofwarcraft.blizzard.com/)
 [![Game Version](https://img.shields.io/badge/Midnight-12.1.7-blueviolet)](https://worldofwarcraft.blizzard.com/)
 [![Language](https://img.shields.io/badge/Lua-90%25-2C2D72)](https://www.lua.org/)
 [![License](https://img.shields.io/badge/License-Apache--2.0-green)](https://www.apache.org/licenses/LICENSE-2.0)
@@ -20,7 +20,7 @@ BluePosts does not fetch live forum data while you play. Posts are bundled with 
 
 - Browse bundled Blizzard blue posts in a dedicated in-game reader.
 - Search posts by title/category and search inside the selected post body.
-- Filter posts by category and region, and choose whether to include WoW: Forever and Classic articles.
+- Filter posts by game (Retail, Classic, Forever), region and category. The game filter starts on the version you are playing.
 - Track read and unread posts across all your characters.
 - See a NEW badge for 3 days on the posts you just received, even after skipping a few addon updates.
 - Read Blizzard's answer first when it was posted in a player's topic.
@@ -35,12 +35,15 @@ BluePosts does not fetch live forum data while you play. Posts are bundled with 
 
 ## Requirements
 
-- World of Warcraft Retail
-- Midnight 12.1.7 client
+One of these versions of the game:
+
+- Retail: Midnight 12.1.7
+- WoW Forever 1.60.1
+- Classic: Mists of Pandaria 5.5.4, Titan Reforged 3.80.2, Burning Crusade Anniversary 2.5.6, or Classic Era 1.15.9
 
 ## Installation
 
-1. Extract the `BluePosts` folder into `World of Warcraft\_retail_\Interface\AddOns`.
+1. Extract the `BluePosts` folder into the `Interface\AddOns` folder of your version of the game, for example `World of Warcraft\_retail_\Interface\AddOns`.
 2. Launch the game and enable `BluePosts` on the character selection screen.
 
 No external dependencies are required for the release package. The required libraries are bundled with the addon.
@@ -71,5 +74,5 @@ Build scripts and local tooling are not part of the packaged addon.
 
 - Post content is packaged with the addon release. New Blizzard posts require a newer addon package.
 - Posts stay in the addon for about 30 days after Blizzard published them.
-- WoW: Forever posts are shown by default and Classic posts are hidden. Both can be changed in the settings. WoW Weekly articles are always shown, because they cover every version of the game.
-- Read state, content filters, date format, minimap button visibility, window placement, reader preferences, and toast preferences are saved in `BluePostsDB` account-wide.
+- Articles that cover several versions of the game, such as WoW Weekly or a sale with a Classic section, appear under each of them.
+- Read state, filters, date format, minimap button visibility, window placement, reader preferences, and toast preferences are saved in `BluePostsDB` account-wide.
