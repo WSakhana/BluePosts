@@ -1,3 +1,6 @@
+## 5.8.0-beta
+- Addon changes: BluePosts.toc, ClientCompat.lua, Core.lua, UI/Rail.lua, UI/Reader.lua, +3 more.
+
 ## 5.7.9-beta
 - Updated: Midnight: Eclipse PTR Development Notes
 - Updated: Hotfixes: December 21, 2026
@@ -1857,6 +1860,7 @@
 - Added external link copy and guild chat sharing for selected posts.
 - Added login toasts for recent posts.
 - Added class section shortcuts for class hotfix posts.
+
 
 
 
