@@ -6,7 +6,7 @@ Stay informed about **class changes, hotfixes, announcements and community updat
 
 [![CurseForge](https://img.shields.io/badge/CurseForge-BluePosts-orange?logo=curseforge)](https://www.curseforge.com/wow/addons/blueposts)
 [![WoW Retail](https://img.shields.io/badge/WoW-Retail-blue)](https://worldofwarcraft.blizzard.com/)
-[![Game Version](https://img.shields.io/badge/Midnight-12.0.5-blueviolet)](https://news.blizzard.com/en-gb/article/24266871/the-12-0-5-content-update-now-live)
+[![Game Version](https://img.shields.io/badge/Midnight-12.1.7-blueviolet)](https://worldofwarcraft.blizzard.com/)
 [![Language](https://img.shields.io/badge/Lua-90%25-2C2D72)](https://www.lua.org/)
 [![License](https://img.shields.io/badge/License-Apache--2.0-green)](https://www.apache.org/licenses/LICENSE-2.0)
 
@@ -20,12 +20,14 @@ BluePosts does not fetch live forum data while you play. Posts are bundled with 
 
 - Browse bundled Blizzard blue posts in a dedicated in-game reader.
 - Search posts by title/category and search inside the selected post body.
-- Filter posts by category and region, with an option to exclude Classic-related articles.
-- Track read and unread posts per character profile.
+- Filter posts by category and region, and choose whether to include WoW: Forever and Classic articles.
+- Track read and unread posts across all your characters.
+- See a NEW badge for 3 days on the posts you just received, even after skipping a few addon updates.
+- Read Blizzard's answer first when it was posted in a player's topic.
 - Toggle an unread-only view from the header.
 - Open posts from the Addon Compartment, a minimap button, or a LibDataBroker launcher.
 - Open an in-window settings panel from the title bar.
-- Show a login toast when the current addon snapshot bundles new unread blue posts.
+- Show a login toast for the latest new unread blue post.
 - Configure notifications, toast duration and position, date format, reader text size, minimap button visibility, auto-read behavior, and guild share confirmation.
 - Copy the original forum link for the selected post.
 - Share the selected post to guild chat.
@@ -34,7 +36,7 @@ BluePosts does not fetch live forum data while you play. Posts are bundled with 
 ## Requirements
 
 - World of Warcraft Retail
-- Midnight 12.0.5 client
+- Midnight 12.1.7 client
 
 ## Installation
 
@@ -45,11 +47,11 @@ No external dependencies are required for the release package. The required libr
 
 ## Usage
 
-- `/blueposts` opens or toggles the main window.
+- `/blueposts` opens or closes the main window. Escape closes it too.
 - `/bp` is the short command alias.
 - `/bp reset` resets the window position and size.
 - `/bp minimap` toggles the standalone minimap button.
-- `/bp toasts` toggles login notifications for newly packaged unread posts.
+- `/bp toasts` toggles login notifications for new unread posts.
 - `/bp toasttest` previews the current toast without consuming the saved login notification state.
 - `/bp settings` or `/bp options` opens the settings panel.
 
@@ -68,4 +70,6 @@ Build scripts and local tooling are not part of the packaged addon.
 ## Notes
 
 - Post content is packaged with the addon release. New Blizzard posts require a newer addon package.
+- Posts stay in the addon for about 30 days after Blizzard published them.
+- WoW: Forever posts are shown by default and Classic posts are hidden. Both can be changed in the settings. WoW Weekly articles are always shown, because they cover every version of the game.
 - Read state, content filters, date format, minimap button visibility, window placement, reader preferences, and toast preferences are saved in `BluePostsDB` account-wide.

@@ -12,6 +12,9 @@ ns.ADDON_DISPLAY_NAME = ADDON_DISPLAY_NAME
 
 local GUILD_SHARE_POPUP = "BLUEPOSTS_CONFIRM_GUILD_SHARE"
 
+-- How long a post keeps its NEW badge after this player first receives it.
+local NEW_POST_DURATION = 3 * 24 * 60 * 60
+
 local DEFAULT_DB = {
     read = {},
     minimap = {
@@ -43,6 +46,7 @@ local DEFAULT_DB = {
     resumeLastPost = true,
     dateFormat = "MDY_SLASH",
     showClassicPosts = false,
+    showForeverPosts = true,
 }
 
 local RESETTABLE_SETTING_KEYS = {
@@ -59,6 +63,7 @@ local RESETTABLE_SETTING_KEYS = {
     "resumeLastPost",
     "dateFormat",
     "showClassicPosts",
+    "showForeverPosts",
 }
 
 local DATE_FORMATS = {
@@ -246,6 +251,10 @@ local function Contains(haystack, needle)
     return haystack:find(needle, 1, true) ~= nil
 end
 
+local function ContainsWord(haystack, word)
+    return haystack:find("%f[%a]" .. word .. "%f[%A]") ~= nil
+end
+
 local function NormalizeText(value)
     return Trim(value):upper()
 end
@@ -255,15 +264,49 @@ local function NormalizeDateFormat(formatKey)
     return DATE_FORMATS[formatKey] and formatKey or "MDY_SLASH"
 end
 
-local function IsClassicPost(post)
-    if type(post) ~= "table" then
+local function GetGameText(post)
+    return NormalizeText((post.title or "") .. " " .. (post.category or ""))
+end
+
+-- WoW Weekly covers every version of the game, whatever its title mentions.
+local function IsRoundupPost(post)
+    return Contains(NormalizeText(post.title), "WOW WEEKLY")
+end
+
+local function IsForeverPost(post)
+    if type(post) ~= "table" or IsRoundupPost(post) then
         return false
     end
 
-    local haystack = NormalizeText((post.title or "") .. " " .. (post.category or ""))
-    return Contains(haystack, "CLASSIC")
-        or Contains(haystack, "SEASON OF DISCOVERY")
-        or Contains(haystack, "HARDCORE")
+    local text = GetGameText(post)
+    return Contains(text, ": FOREVER") or Contains(text, "WOW FOREVER")
+end
+
+local function IsClassicPost(post)
+    if type(post) ~= "table" or IsRoundupPost(post) or IsForeverPost(post) then
+        return false
+    end
+
+    local text = GetGameText(post)
+    return Contains(text, "CLASSIC")
+        or Contains(text, "SEASON OF DISCOVERY")
+        or Contains(text, "HARDCORE")
+end
+
+local function MentionsClass(text)
+    if ContainsWord(text, "class") or ContainsWord(text, "classes") then
+        return true
+    end
+
+    text = text:gsub("mage tower", "")
+    for className in pairs(CLASS_NAMES) do
+        -- Dracthyr is a race.
+        if className ~= "DRACTHYR" and ContainsWord(text, className:lower() .. "s?") then
+            return true
+        end
+    end
+
+    return false
 end
 
 local function GetCategoryKey(post)
@@ -275,16 +318,12 @@ local function GetCategoryKey(post)
         return "FIXES"
     end
 
-    if Contains(haystack, "ptr") or Contains(haystack, "public test") then
+    if ContainsWord(haystack, "ptr") or Contains(haystack, "public test") then
         return "PTR"
     end
 
-    if Contains(haystack, "death knight") or Contains(haystack, "demon hunter") or Contains(haystack, "evoker") or Contains(haystack, "class") then
+    if MentionsClass(haystack) then
         return "CLASS"
-    end
-
-    if Contains(category, "blog") or Contains(category, "blogs") then
-        return "NEWS"
     end
 
     return "NEWS"
@@ -357,7 +396,15 @@ function Core:IsPostVisible(post)
         return false
     end
 
-    return not self.db or self.db.showClassicPosts == true or not IsClassicPost(post)
+    if not self.db then
+        return true
+    end
+
+    if IsForeverPost(post) then
+        return self.db.showForeverPosts ~= false
+    end
+
+    return self.db.showClassicPosts == true or not IsClassicPost(post)
 end
 
 function Core:GetVisiblePostCount()
@@ -394,6 +441,17 @@ function Core:SetShowClassicPosts(enabled)
     end
 
     self.db.showClassicPosts = enabled ~= false
+    if ns.UI and ns.UI.ApplyPostVisibilityPreferences then
+        ns.UI:ApplyPostVisibilityPreferences()
+    end
+end
+
+function Core:SetShowForeverPosts(enabled)
+    if not self.db then
+        return
+    end
+
+    self.db.showForeverPosts = enabled ~= false
     if ns.UI and ns.UI.ApplyPostVisibilityPreferences then
         ns.UI:ApplyPostVisibilityPreferences()
     end
@@ -436,6 +494,7 @@ function Core:InitializeDB()
     BluePostsDB.filters.category = NormalizeCategoryFilter(BluePostsDB.filters.category) or "ALL"
     BluePostsDB.dateFormat = NormalizeDateFormat(BluePostsDB.dateFormat)
     BluePostsDB.showClassicPosts = BluePostsDB.showClassicPosts == true
+    BluePostsDB.showForeverPosts = BluePostsDB.showForeverPosts ~= false
     local defaultRegion = self:GetDefaultRegionFilter()
     local savedRegion = NormalizeRegionFilter(BluePostsDB.filters.region)
     local autoRegion = NormalizeRegionFilter(BluePostsDB.regionFilterAutoRegion)
@@ -465,17 +524,6 @@ function Core:NormalizeData()
     local raw = BluePosts_Data or {}
     local source = raw.posts or raw
     self.packageTimestamp = tonumber(raw.package_timestamp or raw.generated_at) or 0
-    self.packageNewPostIDs = {}
-    self.packageNewPostLookup = {}
-
-    for _, postID in ipairs(raw.new_post_ids or {}) do
-        postID = Trim(postID)
-        if postID ~= "" then
-            self.packageNewPostIDs[#self.packageNewPostIDs + 1] = postID
-            self.packageNewPostLookup[postID] = true
-        end
-    end
-
     for key, post in pairs(source) do
         if type(post) == "table" and post.title then
             local id = tostring(post.id or key)
@@ -495,7 +543,6 @@ function Core:NormalizeData()
             normalized.categoryKey = NormalizeCategoryKey(normalized.categoryKey) or GetCategoryKey(normalized)
             normalized.region = normalized.region or GetPostRegion(normalized)
             normalized.content = type(normalized.content) == "table" and normalized.content or {}
-            normalized.isPackagedNew = self.packageNewPostLookup[id] == true
 
             table.insert(self.posts, normalized)
             self.postsByID[id] = normalized
@@ -510,6 +557,43 @@ function Core:NormalizeData()
         end
         return (left.timestamp or 0) > (right.timestamp or 0)
     end)
+
+    self:RefreshPostHistory(raw.new_post_ids)
+end
+
+-- A post is new for the player who receives it, however many addon updates that player skipped.
+function Core:RefreshPostHistory(packagedNewIDs)
+    if not self.db or #self.posts == 0 then
+        return
+    end
+
+    local now = time()
+    local firstSeen = self.db.firstSeen
+    if type(firstSeen) ~= "table" then
+        -- First run: only the posts of the installed release are new, not the whole archive.
+        firstSeen = {}
+        self.db.firstSeen = firstSeen
+        for _, post in ipairs(self.posts) do
+            firstSeen[post.id] = 0
+        end
+        for _, postID in ipairs(packagedNewIDs or {}) do
+            firstSeen[postID] = now
+        end
+    end
+
+    for _, post in ipairs(self.posts) do
+        firstSeen[post.id] = tonumber(firstSeen[post.id]) or now
+        post.isNew = now - firstSeen[post.id] < NEW_POST_DURATION
+    end
+
+    -- Forget posts that are no longer in the addon.
+    for _, history in ipairs({ firstSeen, self.db.read }) do
+        for postID in pairs(history) do
+            if not self.postsByID[postID] then
+                history[postID] = nil
+            end
+        end
+    end
 end
 
 function Core:GetPost(id)
@@ -602,17 +686,8 @@ function Core:GetUnreadCount()
     return count
 end
 
-function Core:IsPackagedNewPost(post)
-    if type(post) == "table" then
-        if post.isPackagedNew ~= nil then
-            return post.isPackagedNew == true
-        end
-
-        post = post.id
-    end
-
-    post = Trim(post)
-    return post ~= "" and self.packageNewPostLookup and self.packageNewPostLookup[post] == true or false
+function Core:IsNewPost(post)
+    return post ~= nil and post.isNew == true
 end
 
 function Core:GetNewestUnreadPost(regionFilter)
@@ -641,14 +716,10 @@ function Core:GetNewestRecentPost(regionFilter)
     return nil
 end
 
-function Core:GetNewestPackagedUnreadPost(regionFilter)
-    if not next(self.packageNewPostLookup or {}) then
-        return nil
-    end
-
+function Core:GetNewestUnreadNewPost(regionFilter)
     for _, post in ipairs(self.posts or {}) do
         if self:IsPostVisible(post)
-            and self:IsPackagedNewPost(post)
+            and self:IsNewPost(post)
             and PostMatchesRegionFilter(post, regionFilter)
             and not self:IsRead(post) then
             return post
@@ -664,7 +735,7 @@ function Core:GetToastPreviewPost()
     end
 
     local regionFilter = self:GetRegionFilter()
-    return self:GetNewestPackagedUnreadPost(regionFilter)
+    return self:GetNewestUnreadNewPost(regionFilter)
         or self:GetNewestUnreadPost(regionFilter)
         or self:GetNewestRecentPost(regionFilter)
         or (function()
@@ -764,6 +835,17 @@ function Core:AnnounceGuild(post)
         return
     end
 
+    if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then
+        self:Print("Guild chat is not available to addons right now. Try again later.")
+        return
+    end
+
+    local sendMessage = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+    if not sendMessage then
+        self:Print("Sharing with the guild is not available in this version of the game.")
+        return
+    end
+
     local title = post.title or "Blue post"
     if #title > 120 then
         title = title:sub(1, 117) .. "..."
@@ -774,7 +856,7 @@ function Core:AnnounceGuild(post)
         message = message:sub(1, 252) .. "..."
     end
 
-    SendChatMessage(message, "GUILD")
+    sendMessage(message, "GUILD")
     self:Print("Shared with guild.")
 end
 
@@ -979,7 +1061,7 @@ function Core:MaybeShowLoginToast()
     end
 
     local regionFilter = self:GetRegionFilter()
-    local post = self:GetNewestPackagedUnreadPost(regionFilter)
+    local post = self:GetNewestUnreadNewPost(regionFilter)
     if not post or self.db.lastToastID == post.id then
         return
     end

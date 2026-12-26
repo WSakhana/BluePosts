@@ -845,7 +845,7 @@ function UI:PostMatchesCurrentView(post)
     local region = post.region or (Constants.GetPostRegion and Constants.GetPostRegion(post)) or "OTHER"
     local regionMatches = self.currentRegion == "ALL" or region == self.currentRegion
     local unreadMatches = not self.currentUnreadOnly or not self.core:IsRead(post)
-    local newMatches = not self.currentNewOnly or self.core:IsPackagedNewPost(post)
+    local newMatches = not self.currentNewOnly or self.core:IsNewPost(post)
     local searchText = self.searchBox and self.searchBox:GetText() or ""
     return categoryMatches and regionMatches and unreadMatches and newMatches and Helpers.MatchesSearch(post, searchText)
 end
@@ -1098,7 +1098,7 @@ function UI:RenderPost(post)
                 left = 14 + ((block.level or 0) * 18)
             elseif block.type == "list_item" then
                 left = 10 + ((block.level or 0) * 18)
-                prefix = "- "
+                prefix = block.number and (block.number .. ". ") or "- "
             end
 
             font:SetFont(STANDARD_TEXT_FONT, fontSize, flags)

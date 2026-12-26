@@ -219,7 +219,7 @@ function UI:GetNewCountForCurrentRegion()
         local region = post.region or (Constants.GetPostRegion and Constants.GetPostRegion(post)) or "OTHER"
         local regionMatches = self.currentRegion == "ALL" or region == self.currentRegion
         local visible = not self.core.IsPostVisible or self.core:IsPostVisible(post)
-        if visible and regionMatches and self.core:IsPackagedNewPost(post) then
+        if visible and regionMatches and self.core:IsNewPost(post) then
             count = count + 1
         end
     end
@@ -369,7 +369,7 @@ function UI:RefreshPostList()
         local region = post.region or (Constants.GetPostRegion and Constants.GetPostRegion(post)) or "OTHER"
         local regionMatches = self.currentRegion == "ALL" or region == self.currentRegion
         local unreadMatches = not self.currentUnreadOnly or not self.core:IsRead(post)
-        local newMatches = not self.currentNewOnly or self.core:IsPackagedNewPost(post)
+        local newMatches = not self.currentNewOnly or self.core:IsNewPost(post)
         if visibleByPreference and categoryMatches and regionMatches and unreadMatches and newMatches and Helpers.MatchesSearch(post, searchText) then
             table.insert(visible, post)
         end
@@ -390,7 +390,7 @@ function UI:RefreshPostList()
         button.category:SetText(Helpers.StripRegion(post.category) or meta.label)
         button.dateLabel:SetText(post.dateText or "")
         local isUnread = not self.core:IsRead(post)
-        local isNew = self.core:IsPackagedNewPost(post)
+        local isNew = self.core:IsNewPost(post)
         Helpers.SetShown(button.unread, isUnread)
         Helpers.SetShown(button.unreadGlow, isUnread)
         Helpers.SetShown(button.newBadge, isNew)

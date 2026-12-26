@@ -467,7 +467,12 @@ function UI:CreateSettingsPanel()
     end)
 
     AddSection("Content")
-    AddCheckbox("Show Classic posts", "Include articles about Classic, Season of Discovery, and Hardcore throughout the addon.", function()
+    AddCheckbox("Show WoW: Forever posts", "Include articles about WoW: Forever, its Hardcore ruleset included.", function()
+        return self.core.db.showForeverPosts ~= false
+    end, function(enabled)
+        self.core:SetShowForeverPosts(enabled)
+    end)
+    AddCheckbox("Show Classic posts", "Include articles about Classic, Season of Discovery, and their Hardcore realms.", function()
         return self.core.db.showClassicPosts == true
     end, function(enabled)
         if self.core.SetShowClassicPosts then

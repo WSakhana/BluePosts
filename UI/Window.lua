@@ -44,6 +44,11 @@ function UI:CreateMainFrame()
     end)
     self.frame = frame
 
+    -- Close with Escape, like the game's own windows.
+    if UISpecialFrames then
+        table.insert(UISpecialFrames, "BluePostsFrame")
+    end
+
     local glow = frame:CreateTexture(nil, "BACKGROUND")
     glow:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
     glow:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -1)
@@ -166,7 +171,7 @@ function UI:CreateMainFrame()
     subtitleNewButton:SetScript("OnEnter", function()
         self:RefreshSubtitle(false, false, true)
         GameTooltip:SetOwner(subtitleNewButton, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText(self.currentNewOnly and "Click to show all posts" or "Click to filter posts bundled as new in this addon update", 1, 1, 1, 1, true)
+        GameTooltip:SetText(self.currentNewOnly and "Click to show all posts" or "Click to show only posts you received in the last 3 days", 1, 1, 1, 1, true)
         GameTooltip:Show()
     end)
     subtitleNewButton:SetScript("OnLeave", function()
