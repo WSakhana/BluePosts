@@ -3,6 +3,7 @@ local ADDON_NAME, ns = ...
 local UI = {}
 ns.UI = UI
 
+local Theme = ns.Theme
 local ADDON_DISPLAY_NAME = ns.ADDON_DISPLAY_NAME or "BluePosts"
 local THEME = ns.THEME
 local CATEGORY_META = ns.CATEGORY_META
@@ -30,12 +31,6 @@ local GAME_META = {
     FOREVER = "Forever",
 }
 
-local BACKDROP = {
-    bgFile = "Interface\\Buttons\\WHITE8x8",
-    edgeFile = "Interface\\Buttons\\WHITE8x8",
-    edgeSize = 1.2
-}
-
 local READ_BUTTON_TEXTURES = {
     MARK_READ = "Interface\\RaidFrame\\ReadyCheck-Ready",
     MARK_UNREAD = "Interface\\RaidFrame\\ReadyCheck-NotReady",
@@ -57,6 +52,8 @@ local DATE_FORMAT_OPTIONS = {
     { label = "YYYY/MM/DD HH:MM", value = "YMD_SLASH", width = 154, newLine = true },
     { label = "DD.MM.YYYY HH:MM", value = "DMY_DOT", width = 154 },
 }
+
+local THEME_OPTIONS = Theme.GetOptions()
 
 local TOAST_DURATION_OPTIONS = {
     { label = "2s", value = 2, width = 48 },
@@ -102,13 +99,7 @@ local TOAST_DEFAULT_OFFSETS = {
     BOTTOMLEFT = { x = 36, y = 150 },
 }
 
-local function SetColor(region, color)
-    region:SetTextColor(color[1], color[2], color[3], color[4] or 1)
-end
-
-local function SetBackdropColor(frame, color)
-    frame:SetBackdropColor(color[1], color[2], color[3], color[4] or 1)
-end
+local SetColor = Theme.SetTextColor
 
 local function SetShown(region, shown)
     if not region then
@@ -145,20 +136,15 @@ local function CreateFont(parent, size, color, flags)
     return font
 end
 
-local function CreatePanel(parent, name)
-    local panel = CreateFrame("Frame", name, parent, "BackdropTemplate")
-    panel:SetBackdrop(BACKDROP)
-    SetBackdropColor(panel, THEME.panel)
-    panel:SetBackdropBorderColor(THEME.void[1], THEME.void[2], THEME.void[3], THEME.void[4])
+local function CreatePanel(parent, role)
+    local panel = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    Theme.Skin(panel, role or "panel")
     return panel
 end
 
 local function CreateButton(parent, label, iconPath, width)
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(width or 120, 30)
-    button:SetBackdrop(BACKDROP)
-    button:SetBackdropColor(0.11, 0.11, 0.13, 0.85)
-    button:SetBackdropBorderColor(THEME.void[1], THEME.void[2], THEME.void[3], 0.70)
 
     if iconPath then
         button.icon = button:CreateTexture(nil, "ARTWORK")
@@ -176,15 +162,14 @@ local function CreateButton(parent, label, iconPath, width)
     button.text:SetPoint("BOTTOM", button, "BOTTOM", 0, 8)
     button.text:SetText(label)
     button.text:SetWordWrap(false)
+    Theme.Skin(button, "button")
 
     button:SetScript("OnEnter", function()
-        button:SetBackdropColor(0.16, 0.12, 0.20, 0.95)
-        button:SetBackdropBorderColor(THEME.gold[1], THEME.gold[2], THEME.gold[3], 0.95)
+        Theme.Skin(button, "button", "hover")
     end)
 
     button:SetScript("OnLeave", function()
-        button:SetBackdropColor(0.11, 0.11, 0.13, 0.85)
-        button:SetBackdropBorderColor(THEME.void[1], THEME.void[2], THEME.void[3], 0.70)
+        Theme.Skin(button, "button")
     end)
 
     return button
@@ -260,11 +245,11 @@ UI.Constants = {
     CLASS_MENU_MAX_VISIBLE = CLASS_MENU_MAX_VISIBLE,
     REGION_META = REGION_META,
     GAME_META = GAME_META,
-    BACKDROP = BACKDROP,
     READ_BUTTON_TEXTURES = READ_BUTTON_TEXTURES,
     SETTINGS_BUTTON_ICON = SETTINGS_BUTTON_ICON,
     READER_FONT_OPTIONS = READER_FONT_OPTIONS,
     DATE_FORMAT_OPTIONS = DATE_FORMAT_OPTIONS,
+    THEME_OPTIONS = THEME_OPTIONS,
     TOAST_DURATION_OPTIONS = TOAST_DURATION_OPTIONS,
     TOAST_POSITION_OPTIONS = TOAST_POSITION_OPTIONS,
     TOAST_POSITION_META = TOAST_POSITION_META,
@@ -276,7 +261,9 @@ UI.Constants = {
 
 UI.Helpers = {
     SetColor = SetColor,
-    SetBackdropColor = SetBackdropColor,
+    Skin = Theme.Skin,
+    Fill = Theme.Fill,
+    Tint = Theme.Tint,
     SetShown = SetShown,
     Clamp = Clamp,
     CreateFont = CreateFont,

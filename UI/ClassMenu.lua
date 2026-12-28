@@ -62,8 +62,7 @@ function UI:SetClassMenuThumbActive(active)
         return
     end
 
-    local color = active and Constants.THEME.gold or Constants.THEME.blue
-    thumb.fill:SetColorTexture(color[1], color[2], color[3], active and 1 or 0.92)
+    Helpers.Fill(thumb.fill, active and "gold" or "blue", active and 1 or 0.92)
 end
 
 function UI:UpdateClassMenuScrollIndicator()
@@ -175,9 +174,7 @@ function UI:ToggleClassMenu()
         local menu = CreateFrame("Frame", nil, self.frame, "BackdropTemplate")
         menu:SetFrameStrata("DIALOG")
         menu:SetClampedToScreen(true)
-        menu:SetBackdrop(Constants.BACKDROP)
-        menu:SetBackdropColor(0.06, 0.06, 0.07, 0.98)
-        menu:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 1)
+        Helpers.Skin(menu, "menu")
         menu:EnableMouse(true)
         menu:EnableMouseWheel(true)
         menu:SetScript("OnMouseDown", function()
@@ -248,7 +245,7 @@ function UI:ToggleClassMenu()
         track.fill:SetPoint("TOP", track, "TOP", 0, 0)
         track.fill:SetPoint("BOTTOM", track, "BOTTOM", 0, 0)
         track.fill:SetWidth(2)
-        track.fill:SetColorTexture(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.65)
+        Helpers.Fill(track.fill, "void", 0.65)
         track:Hide()
         menu.scrollTrack = track
 
@@ -283,7 +280,7 @@ function UI:ToggleClassMenu()
         thumb.fill:SetPoint("TOP", thumb, "TOP", 0, 0)
         thumb.fill:SetPoint("BOTTOM", thumb, "BOTTOM", 0, 0)
         thumb.fill:SetWidth(3)
-        thumb.fill:SetColorTexture(Constants.THEME.blue[1], Constants.THEME.blue[2], Constants.THEME.blue[3], 0.92)
+        Helpers.Fill(thumb.fill, "blue", 0.92)
         thumb:Hide()
         menu.scrollThumb = thumb
 

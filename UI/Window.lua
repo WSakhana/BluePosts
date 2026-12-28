@@ -1,5 +1,6 @@
 local ADDON_NAME, ns = ...
 local UI = ns.UI
+local Theme = ns.Theme
 local Constants = UI.Constants
 local Helpers = UI.Helpers
 
@@ -24,6 +25,7 @@ function UI:Initialize(core)
         searchHighlight = {},
     }
 
+    Theme.Apply(core.db and core.db.theme)
     self:CreateMainFrame()
     self:RefreshPostList()
     self:ShowEmptyState()
@@ -36,9 +38,7 @@ function UI:CreateMainFrame()
     frame:SetMovable(true)
     frame:EnableMouse(true)
     frame:SetFrameStrata("HIGH")
-    frame:SetBackdrop(Constants.BACKDROP)
-    Helpers.SetBackdropColor(frame, Constants.THEME.bg)
-    frame:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.95)
+    Helpers.Skin(frame, "window")
     frame:SetScript("OnSizeChanged", function()
         self:RefreshLayout()
     end)
@@ -53,14 +53,14 @@ function UI:CreateMainFrame()
     glow:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
     glow:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -1)
     glow:SetHeight(94)
-    glow:SetColorTexture(Constants.THEME.voidSoft[1], Constants.THEME.voidSoft[2], Constants.THEME.voidSoft[3], Constants.THEME.voidSoft[4])
+    Helpers.Fill(glow, "voidSoft")
 
     self:ApplySavedPosition()
 
     local titleBar = CreateFrame("Frame", nil, frame)
     titleBar:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
     titleBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
-    titleBar:SetHeight(54)
+    self.titleBar = titleBar
     titleBar:EnableMouse(true)
     titleBar:RegisterForDrag("LeftButton")
     titleBar:SetScript("OnDragStart", function()
@@ -75,14 +75,12 @@ function UI:CreateMainFrame()
     end)
 
     local title = Helpers.CreateFont(titleBar, 22, Constants.THEME.gold, "OUTLINE")
-    title:SetPoint("TOPLEFT", titleBar, "TOPLEFT", 18, -12)
     title:SetText(Constants.ADDON_DISPLAY_NAME)
     title:SetWordWrap(false)
     self.title = title
 
     local titleButton = CreateFrame("Button", nil, titleBar)
     titleButton:SetPoint("TOPLEFT", title, "TOPLEFT", -3, 3)
-    titleButton:SetSize(math.max(118, (title:GetStringWidth() or 0) + 6), 28)
     titleButton:RegisterForClicks("LeftButtonUp")
     titleButton:SetScript("OnClick", function()
         self:ShowHome()
@@ -101,7 +99,6 @@ function UI:CreateMainFrame()
 
     local subtitlePostsButton = CreateFrame("Button", nil, titleBar)
     subtitlePostsButton:SetHeight(18)
-    subtitlePostsButton:SetPoint("LEFT", title, "RIGHT", 14, -2)
     subtitlePostsButton:RegisterForClicks("LeftButtonUp")
     subtitlePostsButton:SetScript("OnClick", function()
         self:ResetLocalFilters()
@@ -187,7 +184,7 @@ function UI:CreateMainFrame()
     self.subtitleNew = subtitleNew
 
     local close = CreateFrame("Button", nil, titleBar, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", titleBar, "TOPRIGHT", -8, -8)
+    self.closeButton = close
     close:SetScript("OnClick", function()
         self:Hide()
     end)
@@ -197,21 +194,51 @@ function UI:CreateMainFrame()
     self:UpdateMaximizeButton()
     self:UpdateSettingsButton()
 
-    self.rail = Helpers.CreatePanel(frame)
-    self.rail:SetPoint("TOPLEFT", frame, "TOPLEFT", 14, -64)
-    self.rail:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 14, 14)
+    self.rail = Helpers.CreatePanel(frame, "rail")
     self.rail:SetWidth(300)
-    Helpers.SetBackdropColor(self.rail, Constants.THEME.rail)
 
     self.content = Helpers.CreatePanel(frame)
     self.content:SetPoint("TOPLEFT", self.rail, "TOPRIGHT", 12, 0)
-    self.content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -14, 14)
+    self:ApplyThemeLayout()
 
     self:CreateRail()
     self:CreateReader()
     self:CreateSettingsPanel()
 
     frame:Hide()
+end
+
+-- Places the parts that depend on the thickness of the window border.
+function UI:ApplyThemeLayout()
+    local layout = Theme.GetLayout()
+    local title = self.title
+
+    self.titleBar:SetHeight(layout.headerHeight)
+    title:SetFont(STANDARD_TEXT_FONT, layout.titleSize, layout.titleFlags)
+    title:SetPoint("TOPLEFT", self.titleBar, "TOPLEFT", layout.titleX, layout.titleY)
+    self.titleButton:SetSize(math.max(layout.titleSize * 5 + 8, (title:GetStringWidth() or 0) + 6), layout.titleSize + 6)
+    self.subtitlePostsButton:SetPoint("LEFT", title, "RIGHT", 14, layout.subtitleY)
+
+    local closeX, closeY = layout.closeX, layout.closeY
+    if layout.wideCloseX and (self.closeButton:GetWidth() or 0) > 28 then
+        closeX, closeY = layout.wideCloseX, layout.wideCloseY
+    end
+    self.closeButton:SetPoint("TOPRIGHT", self.titleBar, "TOPRIGHT", closeX, closeY)
+    self.settingsButton:SetSize(layout.settingsSize, layout.settingsSize)
+
+    self.rail:SetPoint("TOPLEFT", self.frame, "TOPLEFT", layout.left, -layout.top)
+    self.rail:SetPoint("BOTTOMLEFT", self.frame, "BOTTOMLEFT", layout.left, layout.bottom)
+    self.content:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -layout.right, layout.bottom)
+end
+
+function UI:ApplyTheme()
+    Theme.Apply(self.core and self.core.db and self.core.db.theme)
+    if not self.frame then
+        return
+    end
+
+    self:ApplyThemeLayout()
+    self:RefreshLayout()
 end
 
 function UI:RefreshLayout()
@@ -254,9 +281,7 @@ function UI:CreateMaximizeButton(titleBar, closeButton)
     local button = CreateFrame("Button", nil, titleBar, "BackdropTemplate")
     button:SetSize(22, 22)
     button:SetPoint("RIGHT", closeButton, "LEFT", -4, 0)
-    button:SetBackdrop(Constants.BACKDROP)
-    button:SetBackdropColor(0.11, 0.11, 0.13, 0.85)
-    button:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.70)
+    Helpers.Skin(button, "iconButton")
 
     button.text = Helpers.CreateFont(button, 11, Constants.THEME.text, "")
     button.text:SetPoint("CENTER", button, "CENTER", 0, 0)
@@ -270,11 +295,11 @@ function UI:CreateMaximizeButton(titleBar, closeButton)
         GameTooltip:SetOwner(button, "ANCHOR_LEFT")
         GameTooltip:SetText(self.isMaximized and "Restore" or "Maximize", 1, 1, 1, 1, true)
         GameTooltip:Show()
-        button:SetBackdropBorderColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 0.95)
+        Helpers.Skin(button, "iconButton", "hover")
     end)
     button:SetScript("OnLeave", function()
         GameTooltip:Hide()
-        button:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.70)
+        Helpers.Skin(button, "iconButton")
     end)
 
     self.maximizeButton = button
@@ -282,9 +307,7 @@ end
 
 function UI:CreateSettingsButton(titleBar, anchorButton)
     local button = CreateFrame("Button", nil, titleBar, "BackdropTemplate")
-    button:SetSize(22, 22)
     button:SetPoint("RIGHT", anchorButton, "LEFT", -4, 0)
-    button:SetBackdrop(Constants.BACKDROP)
 
     button.icon = button:CreateTexture(nil, "ARTWORK")
     button.icon:SetSize(14, 14)
@@ -304,8 +327,7 @@ function UI:CreateSettingsButton(titleBar, anchorButton)
         GameTooltip:SetOwner(button, "ANCHOR_LEFT")
         GameTooltip:SetText(self.viewMode == "settings" and "Back to article" or "Settings", 1, 1, 1, 1, true)
         GameTooltip:Show()
-        button:SetBackdropColor(0.16, 0.12, 0.20, 0.95)
-        button:SetBackdropBorderColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 0.95)
+        Helpers.Skin(button, "iconButton", "hover")
     end)
 
     button:SetScript("OnLeave", function()
@@ -322,13 +344,7 @@ function UI:UpdateSettingsButton()
         return
     end
 
-    if self.viewMode == "settings" then
-        button:SetBackdropColor(0.20, 0.13, 0.24, 0.95)
-        button:SetBackdropBorderColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 0.95)
-    else
-        button:SetBackdropColor(0.11, 0.11, 0.13, 0.85)
-        button:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.70)
-    end
+    Helpers.Skin(button, "iconButton", self.viewMode == "settings" and "active" or "normal")
 end
 
 function UI:UpdateMaximizeButton()

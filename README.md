@@ -27,6 +27,7 @@ BluePosts does not fetch live forum data while you play. Posts are bundled with 
 - Toggle an unread-only view from the header.
 - Open posts from the Addon Compartment, a minimap button, or a LibDataBroker launcher.
 - Open an in-window settings panel from the title bar.
+- Choose a theme: BluePosts (default), Modern (the window style of your game) or Classic (the dialog boxes of the original game). It changes at once, without a reload.
 - Show a login toast for the latest new unread blue post.
 - Configure notifications, toast duration and position, date format, reader text size, minimap button visibility, auto-read behavior, and guild share confirmation.
 - Copy the original forum link for the selected post.
@@ -56,6 +57,7 @@ No external dependencies are required for the release package. The required libr
 - `/bp minimap` toggles the standalone minimap button.
 - `/bp toasts` toggles login notifications for new unread posts.
 - `/bp toasttest` previews the current toast without consuming the saved login notification state.
+- `/bp theme` shows the current theme, and `/bp theme modern`, `/bp theme classic` or `/bp theme blueposts` changes it.
 - `/bp settings` or `/bp options` opens the settings panel.
 
 ## Included Files
@@ -75,4 +77,4 @@ Build scripts and local tooling are not part of the packaged addon.
 - Post content is packaged with the addon release. New Blizzard posts require a newer addon package.
 - Posts stay in the addon for about 30 days after Blizzard published them.
 - Articles that cover several versions of the game, such as WoW Weekly or a sale with a Classic section, appear under each of them.
-- Read state, filters, date format, minimap button visibility, window placement, reader preferences, and toast preferences are saved in `BluePostsDB` account-wide.
+- Read state, filters, theme, date format, minimap button visibility, window placement, reader preferences, and toast preferences are saved in `BluePostsDB` account-wide.
