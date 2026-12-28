@@ -76,6 +76,7 @@ function UI:CreateRail()
             end
             self:RefreshRegionButtons()
             self:RefreshPostList()
+            self:RefreshSettingsPanel()
         end)
         button:SetScript("OnLeave", function()
             self:StyleFilterButton(button, key == self.currentRegion)
@@ -225,34 +226,26 @@ function UI:ResetAllFilters()
     self:RefreshPostList()
 end
 
-function UI:GetUnreadCountForCurrentRegion()
-    local count = 0
+-- Returns the total, unread and new posts of the selected game and region.
+function UI:GetRegionPostCounts()
+    local total, unread, new = 0, 0, 0
 
     for _, post in ipairs(self.core.posts or {}) do
         local region = post.region or (Constants.GetPostRegion and Constants.GetPostRegion(post)) or "OTHER"
         local regionMatches = self.currentRegion == "ALL" or region == self.currentRegion
         local visible = not self.core.IsPostVisible or self.core:IsPostVisible(post)
-        if visible and regionMatches and not self.core:IsRead(post) then
-            count = count + 1
+        if visible and regionMatches then
+            total = total + 1
+            if not self.core:IsRead(post) then
+                unread = unread + 1
+            end
+            if self.core:IsNewPost(post) then
+                new = new + 1
+            end
         end
     end
 
-    return count
-end
-
-function UI:GetNewCountForCurrentRegion()
-    local count = 0
-
-    for _, post in ipairs(self.core.posts or {}) do
-        local region = post.region or (Constants.GetPostRegion and Constants.GetPostRegion(post)) or "OTHER"
-        local regionMatches = self.currentRegion == "ALL" or region == self.currentRegion
-        local visible = not self.core.IsPostVisible or self.core:IsPostVisible(post)
-        if visible and regionMatches and self.core:IsNewPost(post) then
-            count = count + 1
-        end
-    end
-
-    return count
+    return total, unread, new
 end
 
 function UI:RefreshSubtitle(postsHovered, unreadHovered, newHovered)
@@ -260,12 +253,12 @@ function UI:RefreshSubtitle(postsHovered, unreadHovered, newHovered)
         return
     end
 
-    local totalPosts = self.core.GetVisiblePostCount and self.core:GetVisiblePostCount() or #(self.core.posts or {})
+    local totalPosts, unreadPosts, newPosts = self:GetRegionPostCounts()
     self.subtitlePosts:SetText(("%d posts"):format(totalPosts))
     self.subtitlePostsButton:SetWidth((self.subtitlePosts:GetStringWidth() or 0) + 2)
-    self.subtitleUnread:SetText(("%d unread"):format(self:GetUnreadCountForCurrentRegion()))
+    self.subtitleUnread:SetText(("%d unread"):format(unreadPosts))
     self.subtitleUnreadButton:SetWidth((self.subtitleUnread:GetStringWidth() or 0) + 2)
-    self.subtitleNew:SetText(("%d new"):format(self:GetNewCountForCurrentRegion()))
+    self.subtitleNew:SetText(("%d new"):format(newPosts))
     self.subtitleNewButton:SetWidth((self.subtitleNew:GetStringWidth() or 0) + 2)
 
     if postsHovered then

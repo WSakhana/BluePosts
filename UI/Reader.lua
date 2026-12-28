@@ -894,8 +894,7 @@ function UI:UpdateEmptyState()
     end
 
     local stats = self:GetEmptyStateStats()
-    local totalPosts = self.core.GetVisiblePostCount and self.core:GetVisiblePostCount() or #(self.core.posts or {})
-    local unreadPosts = self.core:GetUnreadCount()
+    local totalPosts, unreadPosts = self:GetRegionPostCounts()
     local recommendedPost = stats.firstUnread or stats.firstPost
     self.emptyRecommendedPost = recommendedPost
 

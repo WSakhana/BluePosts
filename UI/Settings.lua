@@ -643,6 +643,8 @@ function UI:RefreshSettingsPanel()
     if self.settingsStats and self.core then
         local total = self.core.GetVisiblePostCount and self.core:GetVisiblePostCount() or #(self.core.posts or {})
         local unread = self.core:GetUnreadCount()
-        self.settingsStats:SetText(("%d posts  |  %d unread  |  %d read"):format(total, unread, total - unread))
+        -- The actions below apply to every region, unlike the counters of the title bar.
+        local scope = self.currentRegion ~= "ALL" and "All regions:  " or ""
+        self.settingsStats:SetText(("%s%d posts  |  %d unread  |  %d read"):format(scope, total, unread, total - unread))
     end
 end

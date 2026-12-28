@@ -32,7 +32,8 @@ Only the latest patch of each game is listed. Replace the number when a new patc
 | Load, all posts, filters, commands and settings with six mocked clients | PASS |
 | Theme textures and window layouts against the UI sources of the six clients | PASS |
 | The three themes with six mocked clients, and an unchanged default look | PASS |
-| Appearance of the Modern and Classic themes | PENDING_IN_GAME |
+| Window and settings of the three themes on Forever | PASS_IN_GAME |
+| Modern and Classic themes on Retail and Classic, and their popups on Forever | PENDING_IN_GAME |
 | Retail client | PENDING_IN_GAME |
 | Forever client | PENDING_IN_GAME |
 | Classic clients | PENDING_IN_GAME |
