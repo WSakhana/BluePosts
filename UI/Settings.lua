@@ -399,6 +399,13 @@ function UI:CreateSettingsPanel()
         return row
     end
 
+    AddSection("Appearance")
+    AddChoiceRow("Theme", "Modern uses the window style of your game. Classic uses the dialog boxes of the original game.", Constants.THEME_OPTIONS, function()
+        return self.core:GetTheme()
+    end, function(value)
+        self.core:SetTheme(value)
+    end)
+
     AddSection("Notifications")
     AddCheckbox("Login notifications", "Show a toast after login when this addon snapshot includes new unread blue posts.", function()
         return self.core.db.showToasts ~= false

@@ -132,7 +132,7 @@ function UI:CreateToast()
     toast.accent:SetPoint("TOPLEFT", toast, "TOPLEFT", 0, 0)
     toast.accent:SetPoint("BOTTOMLEFT", toast, "BOTTOMLEFT", 0, 0)
     toast.accent:SetWidth(4)
-    Helpers.Fill(toast.accent, "blue", 0.95)
+    Helpers.Fill(toast.accent, "accent", 0.95)
 
     toast.iconFrame = CreateFrame("Frame", nil, toast, "BackdropTemplate")
     toast.iconFrame:SetSize(52, 52)

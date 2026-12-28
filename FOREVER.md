@@ -19,6 +19,7 @@ Only the latest patch of each game is listed. Replace the number when a new patc
 - The game filter (All games, Retail, Classic, Forever) starts on the game that is running. It applies to the list, the counters and the login notification.
 - A post belongs to the game named in its title or category. Shared articles, such as sales and holidays, also appear for each game named in a section title. WoW Weekly appears for every game. Everything else is Retail.
 - Guild sharing uses `C_ChatInfo.SendChatMessage`. When `C_ChatInfo.InChatMessagingLockdown` reports a restriction, the addon explains it instead of sending.
+- Every client has the same three themes. They only use textures that ship with the game, and Modern follows the window style of the running client: metal on Retail and Forever, stone on Classic.
 - `/bluepostsclient` prints the client, build and interface actually running.
 - Each game is a separate installation. Read posts and settings are not shared between them.
 
@@ -29,6 +30,9 @@ Only the latest patch of each game is listed. Replace the number when a new patc
 | APIs, events and templates against the Forever UI source `1.60.1.70338` | PASS |
 | Templates and interface functions against the UI sources of the four Classic clients | PASS |
 | Load, all posts, filters, commands and settings with six mocked clients | PASS |
+| Theme textures and window layouts against the UI sources of the six clients | PASS |
+| The three themes with six mocked clients, and an unchanged default look | PASS |
+| Appearance of the Modern and Classic themes | PENDING_IN_GAME |
 | Retail client | PENDING_IN_GAME |
 | Forever client | PENDING_IN_GAME |
 | Classic clients | PENDING_IN_GAME |
@@ -38,6 +42,7 @@ Only the latest patch of each game is listed. Replace the number when a new patc
 - Clean install, `/reload`, relog, full restart, and settings kept.
 - The game filter starts on the running game, and a choice is kept after `/reload`.
 - `/bp`, Escape, search, category and region filters, class menu, images, maximize button.
+- Each theme: title bar, small buttons, selected filter and post, settings, class menu, maximized window, `/bp toasttest`. The choice is kept after `/reload`, and BluePosts looks as before.
 - Read and unread state, NEW badge, login notification, `/bp toasttest`.
 - Copy link, and guild sharing in and out of combat and instances.
 - Minimap button, and the Addon Compartment where the client has one.

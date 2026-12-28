@@ -1,5 +1,6 @@
 local ADDON_NAME, ns = ...
 local UI = ns.UI
+local Theme = ns.Theme
 local Constants = UI.Constants
 local Helpers = UI.Helpers
 
@@ -653,7 +654,7 @@ function UI:CreateEmptyState()
     topAccent:SetPoint("TOPLEFT", empty, "TOPLEFT", 1, -1)
     topAccent:SetPoint("TOPRIGHT", empty, "TOPRIGHT", -1, -1)
     topAccent:SetHeight(2)
-    Helpers.Fill(topAccent, "blue", 0.70)
+    Helpers.Fill(topAccent, "accent", 0.70)
 
     local iconFrame = CreateFrame("Frame", nil, empty, "BackdropTemplate")
     iconFrame:SetSize(58, 58)
@@ -699,7 +700,7 @@ function UI:CreateEmptyState()
     featured.accent:SetPoint("TOPLEFT", featured, "TOPLEFT", 0, 0)
     featured.accent:SetPoint("BOTTOMLEFT", featured, "BOTTOMLEFT", 0, 0)
     featured.accent:SetWidth(3)
-    Helpers.Fill(featured.accent, "blue", 0.82)
+    Helpers.Fill(featured.accent, "accent", 0.82)
 
     featured.icon = featured:CreateTexture(nil, "ARTWORK")
     featured.icon:SetSize(28, 28)
@@ -1137,7 +1138,7 @@ function UI:RenderPost(post)
         Helpers.SetColor(source.text, Constants.THEME.muted)
         source.text:SetWidth(width)
         source.text:SetHeight(4096)
-        source.text:SetText(("Source: |cff00b4ff%s|r"):format(safeUrl))
+        source.text:SetText(("Source: |c%s%s|r"):format(Theme.GetLinkColor(), safeUrl))
 
         local height = math.max(source.text:GetStringHeight(), bodyFontSize + 4)
         source:SetHeight(height + 6)

@@ -45,6 +45,7 @@ local DEFAULT_DB = {
     readerFontSize = 13,
     resumeLastPost = true,
     dateFormat = "MDY_SLASH",
+    theme = "BLUEPOSTS",
 }
 
 local RESETTABLE_SETTING_KEYS = {
@@ -60,6 +61,7 @@ local RESETTABLE_SETTING_KEYS = {
     "readerFontSize",
     "resumeLastPost",
     "dateFormat",
+    "theme",
 }
 
 local DATE_FORMATS = {
@@ -457,6 +459,21 @@ function Core:SetDateFormat(formatKey)
     end
 end
 
+function Core:GetTheme()
+    return ns.Theme.Normalize(self.db and self.db.theme)
+end
+
+function Core:SetTheme(theme)
+    if not self.db then
+        return
+    end
+
+    self.db.theme = ns.Theme.Normalize(theme)
+    if ns.UI then
+        ns.UI:ApplyTheme()
+    end
+end
+
 function Core:GetRegionFilter()
     local filters = self.db and self.db.filters
     return NormalizeRegionFilter(filters and filters.region) or self:GetDefaultRegionFilter()
@@ -493,6 +510,7 @@ function Core:InitializeDB()
     BluePostsDB.filters = BluePostsDB.filters or {}
     BluePostsDB.filters.category = NormalizeCategoryFilter(BluePostsDB.filters.category) or "ALL"
     BluePostsDB.dateFormat = NormalizeDateFormat(BluePostsDB.dateFormat)
+    BluePostsDB.theme = ns.Theme.Normalize(BluePostsDB.theme)
     -- The game filter replaced these settings. Players who asked for Classic posts keep seeing every game.
     if BluePostsDB.showClassicPosts == true then
         BluePostsDB.filters.game = "ALL"
@@ -664,6 +682,7 @@ function Core:ResetSettingsToDefaults()
     self:UpdateMinimapVisibility()
 
     if ns.UI then
+        ns.UI:ApplyTheme()
         if ns.UI.ApplyPostVisibilityPreferences then
             ns.UI:ApplyPostVisibilityPreferences()
         end
@@ -1038,6 +1057,23 @@ function Core:HandleSlash(message)
         if not self:ShowToast(post, false) then
             self:Print("Toast preview failed.")
         end
+        return
+    end
+
+    local themeName = command:match("^theme%s*(.*)$")
+    if themeName then
+        local theme = ns.Theme.Find(themeName)
+        if theme then
+            self:SetTheme(theme)
+            self:Print(("Theme: %s."):format(ns.Theme.GetLabel(theme)))
+            return
+        end
+
+        local names = {}
+        for _, option in ipairs(ns.Theme.GetOptions()) do
+            names[#names + 1] = option.value:lower()
+        end
+        self:Print(("Theme: %s. Use /bp theme %s."):format(ns.Theme.GetLabel(self:GetTheme()), table.concat(names, "||")))
         return
     end
 
