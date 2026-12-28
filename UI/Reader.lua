@@ -94,7 +94,7 @@ function UI:CreateReader()
     divider:SetPoint("TOPLEFT", toolbar, "BOTTOMLEFT", 0, -8)
     divider:SetPoint("TOPRIGHT", toolbar, "BOTTOMRIGHT", 0, -8)
     divider:SetHeight(1)
-    divider:SetColorTexture(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.8)
+    Helpers.Fill(divider, "void", 0.8)
     self.readerDivider = divider
 
     local scroll = CreateFrame("ScrollFrame", nil, content, "UIPanelScrollFrameTemplate")
@@ -116,9 +116,7 @@ function UI:CreateReaderSearchPanel(content, toolbar)
     panel:SetPoint("TOPLEFT", toolbar, "BOTTOMLEFT", 0, -8)
     panel:SetPoint("TOPRIGHT", toolbar, "BOTTOMRIGHT", 0, -8)
     panel:SetHeight(36)
-    panel:SetBackdrop(Constants.BACKDROP)
-    panel:SetBackdropColor(0.055, 0.055, 0.065, 0.96)
-    panel:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.82)
+    Helpers.Skin(panel, "inset")
     panel:Hide()
     self.readerSearchPanel = panel
 
@@ -173,7 +171,7 @@ function UI:CreateReaderSearchPanel(content, toolbar)
     edit:SetHeight(24)
     edit:SetAutoFocus(false)
     edit:SetFont(STANDARD_TEXT_FONT, 12, "")
-    edit:SetTextColor(0.92, 0.92, 0.92, 1)
+    Helpers.SetColor(edit, Constants.THEME.input)
     self.readerSearchBox = edit
 
     local placeholder = Helpers.CreateFont(edit, 12, Constants.THEME.muted, "")
@@ -573,7 +571,7 @@ function UI:AcquireImage()
     if not frame then
         frame = CreateFrame("Frame", nil, self.readerChild, "BackdropTemplate")
         frame.poolKind = "image"
-        frame:SetBackdrop(Constants.BACKDROP)
+        Helpers.Skin(frame, "image")
         frame.texture = frame:CreateTexture(nil, "ARTWORK")
         frame.texture:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -6)
         frame.texture:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -6, 6)
@@ -608,11 +606,11 @@ function UI:AcquireSourceLink()
             end
         end)
         button:SetScript("OnEnter", function(sourceButton)
-            sourceButton.text:SetTextColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 1)
+            Helpers.SetColor(sourceButton.text, Constants.THEME.gold)
             Helpers.ShowTextTooltip(sourceButton, "Click to copy the source link.", "ANCHOR_TOP")
         end)
         button:SetScript("OnLeave", function(sourceButton)
-            sourceButton.text:SetTextColor(Constants.THEME.muted[1], Constants.THEME.muted[2], Constants.THEME.muted[3], 1)
+            Helpers.SetColor(sourceButton.text, Constants.THEME.muted)
             GameTooltip:Hide()
         end)
     end
@@ -633,8 +631,7 @@ function UI:CreateEmptyActionButton(parent, label, iconPath, width, primary)
             return
         end
 
-        button:SetBackdropColor(0.16, 0.12, 0.20, 0.96)
-        button:SetBackdropBorderColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 0.95)
+        Helpers.Skin(button, "actionButton", "hover")
     end)
 
     button:SetScript("OnLeave", function()
@@ -648,9 +645,7 @@ function UI:CreateEmptyState()
     local empty = CreateFrame("Frame", nil, self.content, "BackdropTemplate")
     empty:SetPoint("TOPLEFT", self.content, "TOPLEFT", 18, -96)
     empty:SetPoint("BOTTOMRIGHT", self.content, "BOTTOMRIGHT", -18, 18)
-    empty:SetBackdrop(Constants.BACKDROP)
-    empty:SetBackdropColor(0.045, 0.045, 0.055, 0.74)
-    empty:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.48)
+    Helpers.Skin(empty, "home")
     empty:Hide()
     self.emptyState = empty
 
@@ -658,14 +653,12 @@ function UI:CreateEmptyState()
     topAccent:SetPoint("TOPLEFT", empty, "TOPLEFT", 1, -1)
     topAccent:SetPoint("TOPRIGHT", empty, "TOPRIGHT", -1, -1)
     topAccent:SetHeight(2)
-    topAccent:SetColorTexture(Constants.THEME.blue[1], Constants.THEME.blue[2], Constants.THEME.blue[3], 0.70)
+    Helpers.Fill(topAccent, "blue", 0.70)
 
     local iconFrame = CreateFrame("Frame", nil, empty, "BackdropTemplate")
     iconFrame:SetSize(58, 58)
     iconFrame:SetPoint("TOPLEFT", empty, "TOPLEFT", 34, -34)
-    iconFrame:SetBackdrop(Constants.BACKDROP)
-    iconFrame:SetBackdropColor(0.08, 0.08, 0.09, 0.95)
-    iconFrame:SetBackdropBorderColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 0.36)
+    Helpers.Skin(iconFrame, "icon")
 
     local icon = iconFrame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(36, 36)
@@ -698,9 +691,7 @@ function UI:CreateEmptyState()
     featured:SetPoint("TOPLEFT", empty, "TOPLEFT", 34, -150)
     featured:SetPoint("TOPRIGHT", empty, "TOPRIGHT", -34, -150)
     featured:SetHeight(92)
-    featured:SetBackdrop(Constants.BACKDROP)
-    featured:SetBackdropColor(0.065, 0.065, 0.076, 0.92)
-    featured:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.64)
+    Helpers.Skin(featured, "card")
     featured:RegisterForClicks("LeftButtonUp")
     self.emptyFeatured = featured
 
@@ -708,7 +699,7 @@ function UI:CreateEmptyState()
     featured.accent:SetPoint("TOPLEFT", featured, "TOPLEFT", 0, 0)
     featured.accent:SetPoint("BOTTOMLEFT", featured, "BOTTOMLEFT", 0, 0)
     featured.accent:SetWidth(3)
-    featured.accent:SetColorTexture(Constants.THEME.blue[1], Constants.THEME.blue[2], Constants.THEME.blue[3], 0.82)
+    Helpers.Fill(featured.accent, "blue", 0.82)
 
     featured.icon = featured:CreateTexture(nil, "ARTWORK")
     featured.icon:SetSize(28, 28)
@@ -742,13 +733,11 @@ function UI:CreateEmptyState()
         if not self.emptyRecommendedPost then
             return
         end
-        featured:SetBackdropColor(0.10, 0.08, 0.12, 0.96)
-        featured:SetBackdropBorderColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 0.88)
+        Helpers.Skin(featured, "card", "hover")
     end)
 
     featured:SetScript("OnLeave", function()
-        featured:SetBackdropColor(0.065, 0.065, 0.076, 0.92)
-        featured:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.64)
+        Helpers.Skin(featured, "card")
     end)
 
     local actions = CreateFrame("Frame", nil, empty)
@@ -787,9 +776,7 @@ function UI:CreateEmptyState()
     footer:SetPoint("TOPLEFT", actions, "BOTTOMLEFT", 0, -22)
     footer:SetPoint("TOPRIGHT", actions, "BOTTOMRIGHT", 0, -22)
     footer:SetHeight(74)
-    footer:SetBackdrop(Constants.BACKDROP)
-    footer:SetBackdropColor(0.035, 0.035, 0.045, 0.70)
-    footer:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.42)
+    Helpers.Skin(footer, "footer")
     self.emptyFooter = footer
 
     footer.label = Helpers.CreateFont(footer, 11, Constants.THEME.blue, "")
@@ -815,13 +802,7 @@ function UI:StyleEmptyActionButton(button, enabled, primary)
     button:SetEnabled(enabled)
     button:SetAlpha(enabled and 1 or 0.44)
 
-    if primary and enabled then
-        button:SetBackdropColor(0.11, 0.12, 0.15, 0.96)
-        button:SetBackdropBorderColor(Constants.THEME.blue[1], Constants.THEME.blue[2], Constants.THEME.blue[3], 0.88)
-    else
-        button:SetBackdropColor(0.11, 0.11, 0.13, 0.85)
-        button:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.70)
-    end
+    Helpers.Skin(button, "actionButton", primary and enabled and "primary" or "normal")
 end
 
 function UI:HasActiveFilters()
@@ -1053,7 +1034,7 @@ function UI:RenderPost(post)
             local line = self:AcquireLine()
             line:SetPoint("TOPLEFT", self.readerChild, "TOPLEFT", 0, y - 8)
             line:SetSize(width, 1)
-            line:SetColorTexture(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.70)
+            Helpers.Fill(line, "void", 0.70)
             y = y - 22
         elseif block.type == "image" then
             local imageWidth = tonumber(block.width) or 480
@@ -1065,8 +1046,6 @@ function UI:RenderPost(post)
             local holder = self:AcquireImage()
             holder:SetSize(imageWidth + 12, imageHeight + 12)
             holder:SetPoint("TOPLEFT", self.readerChild, "TOPLEFT", math.floor((width - imageWidth) / 2), y - 6)
-            holder:SetBackdropColor(0.03, 0.03, 0.04, 0.88)
-            holder:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.70)
             holder.texture:SetTexture(block.file)
             holder.texture:SetTexCoord(0, tonumber(block.u) or 1, 0, tonumber(block.v) or 1)
             y = y - imageHeight - 28
@@ -1105,7 +1084,7 @@ function UI:RenderPost(post)
             end
 
             font:SetFont(STANDARD_TEXT_FONT, fontSize, flags)
-            font:SetTextColor(color[1], color[2], color[3], color[4] or 1)
+            Helpers.SetColor(font, color)
             font:SetSpacing(spacing)
             font:SetWidth(width - left)
             font:SetHeight(4096)
@@ -1122,10 +1101,10 @@ function UI:RenderPost(post)
             if searchMatchKind then
                 local highlight = self:AcquireSearchHighlight()
                 local highlightLeft = math.max(0, left - 4)
-                local color = searchMatchKind == "current" and Constants.THEME.gold or Constants.THEME.blue
+                local isCurrent = searchMatchKind == "current"
                 highlight:SetPoint("TOPLEFT", self.readerChild, "TOPLEFT", highlightLeft, y + 1)
                 highlight:SetSize(math.max(24, width - highlightLeft), height + 4)
-                highlight:SetColorTexture(color[1], color[2], color[3], searchMatchKind == "current" and 0.09 or 0.035)
+                Helpers.Fill(highlight, isCurrent and "gold" or "blue", isCurrent and 0.09 or 0.035)
             end
             y = y - height - (block.type == "p" and 12 or 8)
         end
@@ -1134,7 +1113,7 @@ function UI:RenderPost(post)
     if #(post.content or {}) == 0 then
         local font = self:AcquireFont()
         font:SetFont(STANDARD_TEXT_FONT, bodyFontSize + 1, "")
-        font:SetTextColor(Constants.THEME.muted[1], Constants.THEME.muted[2], Constants.THEME.muted[3], 1)
+        Helpers.SetColor(font, Constants.THEME.muted)
         font:SetWidth(width)
         font:SetHeight(4096)
         font:SetPoint("TOPLEFT", self.readerChild, "TOPLEFT", 0, -8)
@@ -1146,7 +1125,7 @@ function UI:RenderPost(post)
         local line = self:AcquireLine()
         line:SetPoint("TOPLEFT", self.readerChild, "TOPLEFT", 0, y - 8)
         line:SetSize(width, 1)
-        line:SetColorTexture(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.55)
+        Helpers.Fill(line, "void", 0.55)
         y = y - 24
 
         local source = self:AcquireSourceLink()
@@ -1155,7 +1134,7 @@ function UI:RenderPost(post)
         source:SetPoint("TOPLEFT", self.readerChild, "TOPLEFT", 0, y)
         source:SetWidth(width)
         source.text:SetFont(STANDARD_TEXT_FONT, math.max(11, bodyFontSize - 1), "")
-        source.text:SetTextColor(Constants.THEME.muted[1], Constants.THEME.muted[2], Constants.THEME.muted[3], 1)
+        Helpers.SetColor(source.text, Constants.THEME.muted)
         source.text:SetWidth(width)
         source.text:SetHeight(4096)
         source.text:SetText(("Source: |cff00b4ff%s|r"):format(safeUrl))
@@ -1180,9 +1159,7 @@ function UI:ShowCopyBox(url)
         frame:SetSize(500, 96)
         frame:SetPoint("CENTER")
         frame:SetFrameStrata("DIALOG")
-        frame:SetBackdrop(Constants.BACKDROP)
-        frame:SetBackdropColor(0.06, 0.06, 0.07, 0.98)
-        frame:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 1)
+        Helpers.Skin(frame, "popup")
         frame:EnableMouse(true)
 
         local title = Helpers.CreateFont(frame, 14, Constants.THEME.gold, "")

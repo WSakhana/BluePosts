@@ -12,7 +12,6 @@ function UI:CreateSettingsCheckbox(parent, label, description, getValue, setValu
     row.box = CreateFrame("Frame", nil, row, "BackdropTemplate")
     row.box:SetSize(20, 20)
     row.box:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -2)
-    row.box:SetBackdrop(Constants.BACKDROP)
 
     row.check = row.box:CreateTexture(nil, "ARTWORK")
     row.check:SetSize(18, 18)
@@ -151,27 +150,25 @@ function UI:CreateSettingsSliderRow(parent, label, description, minimum, maximum
     if row.slider.SetObeyStepOnDrag then
         row.slider:SetObeyStepOnDrag(true)
     end
-    row.slider:SetBackdrop(Constants.BACKDROP)
-    row.slider:SetBackdropColor(0.04, 0.04, 0.05, 0.95)
-    row.slider:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.70)
+    Helpers.Skin(row.slider, "slider")
     row.slider:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
 
     local thumb = row.slider:GetThumbTexture()
     if thumb then
         thumb:SetSize(20, 24)
-        thumb:SetVertexColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 0.95)
+        Helpers.Tint(thumb, "thumb")
     end
 
     row.slider.track = row.slider:CreateTexture(nil, "BACKGROUND")
     row.slider.track:SetPoint("LEFT", row.slider, "LEFT", 8, 0)
     row.slider.track:SetPoint("RIGHT", row.slider, "RIGHT", -8, 0)
     row.slider.track:SetHeight(6)
-    row.slider.track:SetColorTexture(0.09, 0.09, 0.11, 0.98)
+    Helpers.Fill(row.slider.track, "track")
 
     row.slider.fill = row.slider:CreateTexture(nil, "ARTWORK")
     row.slider.fill:SetPoint("LEFT", row.slider.track, "LEFT", 1, 0)
     row.slider.fill:SetHeight(6)
-    row.slider.fill:SetColorTexture(Constants.THEME.blue[1], Constants.THEME.blue[2], Constants.THEME.blue[3], 0.85)
+    Helpers.Fill(row.slider.fill, "blue", 0.85)
 
     row.minLabel = Helpers.CreateFont(row, 10, Constants.THEME.muted, "")
     row.minLabel:SetPoint("TOPLEFT", row.slider, "BOTTOMLEFT", 0, -4)
@@ -280,7 +277,7 @@ function UI:CreateSettingsPanel()
     divider:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, -86)
     divider:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, -86)
     divider:SetHeight(1)
-    divider:SetColorTexture(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.8)
+    Helpers.Fill(divider, "void", 0.8)
 
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -102)
@@ -304,7 +301,7 @@ function UI:CreateSettingsPanel()
         divider:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
         divider:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, y)
         divider:SetHeight(1)
-        divider:SetColorTexture(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.7)
+        Helpers.Fill(divider, "void", 0.7)
         y = y - 18
         return divider
     end
@@ -594,13 +591,7 @@ function UI:RefreshSettingsPanel()
         Helpers.SetShown(row.check, enabled)
         row.value:SetText(enabled and "On" or "Off")
         Helpers.SetColor(row.value, enabled and Constants.THEME.blue or Constants.THEME.muted)
-        if enabled then
-            row.box:SetBackdropColor(0.09, 0.15, 0.18, 0.95)
-            row.box:SetBackdropBorderColor(Constants.THEME.blue[1], Constants.THEME.blue[2], Constants.THEME.blue[3], 0.95)
-        else
-            row.box:SetBackdropColor(0.04, 0.04, 0.05, 0.95)
-            row.box:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.70)
-        end
+        Helpers.Skin(row.box, "checkbox", enabled and "active" or "normal")
     end
 
     for _, row in ipairs(self.settingsChoiceRows or {}) do

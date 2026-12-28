@@ -11,7 +11,7 @@ function UI:CreateRail()
     self.searchBox:SetPoint("TOPLEFT", rail, "TOPLEFT", 14, -14)
     self.searchBox:SetAutoFocus(false)
     self.searchBox:SetFont(STANDARD_TEXT_FONT, 12, "")
-    self.searchBox:SetTextColor(0.92, 0.92, 0.92, 1)
+    Helpers.SetColor(self.searchBox, Constants.THEME.input)
 
     self.searchPlaceholder = Helpers.CreateFont(self.searchBox, 12, Constants.THEME.muted, "")
     self.searchPlaceholder:SetPoint("LEFT", self.searchBox, "LEFT", 4, 0)
@@ -133,13 +133,7 @@ function UI:CreateRail()
 end
 
 function UI:StyleFilterButton(button, active)
-    if active then
-        button:SetBackdropColor(0.20, 0.13, 0.24, 0.95)
-        button:SetBackdropBorderColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 0.95)
-    else
-        button:SetBackdropColor(0.11, 0.11, 0.13, 0.85)
-        button:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 0.70)
-    end
+    Helpers.Skin(button, "button", active and "active" or "normal")
 end
 
 function UI:RefreshGameButtons()
@@ -304,9 +298,7 @@ function UI:AcquireNavButton(index)
 
     button = CreateFrame("Button", nil, self.navChild, "BackdropTemplate")
     button:SetHeight(76)
-    button:SetBackdrop(Constants.BACKDROP)
-    button:SetBackdropColor(0.075, 0.075, 0.085, 0.82)
-    button:SetBackdropBorderColor(0.16, 0.08, 0.24, 0.70)
+    Helpers.Skin(button, "row")
 
     button.icon = button:CreateTexture(nil, "ARTWORK")
     button.icon:SetSize(26, 26)
@@ -318,7 +310,7 @@ function UI:AcquireNavButton(index)
     button.title:SetPoint("TOPRIGHT", button, "TOPRIGHT", -12, -9)
     button.title:SetHeight(26)
 
-    button.category = Helpers.CreateFont(button, 10, { 0.80, 0.68, 0.95, 1.00 }, "")
+    button.category = Helpers.CreateFont(button, 10, Constants.THEME.category, "")
     button.category:SetPoint("TOPLEFT", button, "TOPLEFT", 46, -37)
     button.category:SetPoint("TOPRIGHT", button, "TOPRIGHT", -12, -37)
     button.category:SetHeight(14)
@@ -333,19 +325,17 @@ function UI:AcquireNavButton(index)
     button.unreadGlow = button:CreateTexture(nil, "OVERLAY")
     button.unreadGlow:SetSize(11, 11)
     button.unreadGlow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -8, 8)
-    button.unreadGlow:SetColorTexture(Constants.THEME.blue[1], Constants.THEME.blue[2], Constants.THEME.blue[3], 0.28)
+    Helpers.Fill(button.unreadGlow, "blue", 0.28)
 
     button.unread = button:CreateTexture(nil, "OVERLAY")
     button.unread:SetSize(5, 5)
     button.unread:SetPoint("CENTER", button.unreadGlow, "CENTER", 0, 0)
-    button.unread:SetColorTexture(Constants.THEME.blue[1], Constants.THEME.blue[2], Constants.THEME.blue[3], 1.0)
+    Helpers.Fill(button.unread, "blue", 1)
 
     button.newBadge = CreateFrame("Frame", nil, button, "BackdropTemplate")
     button.newBadge:SetSize(34, 14)
     button.newBadge:SetPoint("LEFT", button.dateLabel, "RIGHT", 6, 0)
-    button.newBadge:SetBackdrop(Constants.BACKDROP)
-    button.newBadge:SetBackdropColor(0.18, 0.12, 0.02, 0.95)
-    button.newBadge:SetBackdropBorderColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 0.88)
+    Helpers.Skin(button.newBadge, "badge")
     button.newBadge.text = Helpers.CreateFont(button.newBadge, 9, Constants.THEME.gold, "")
     button.newBadge.text:SetPoint("CENTER", button.newBadge, "CENTER", 0, 0)
     button.newBadge.text:SetJustifyH("CENTER")
@@ -355,8 +345,7 @@ function UI:AcquireNavButton(index)
 
     button:SetScript("OnEnter", function()
         if button.post ~= self.selectedPost then
-            button:SetBackdropColor(0.12, 0.10, 0.14, 0.95)
-            button:SetBackdropBorderColor(Constants.THEME.void[1], Constants.THEME.void[2], Constants.THEME.void[3], 1)
+            Helpers.Skin(button, "row", "hover")
         end
 
         if button.post and Helpers.IsTextTruncated(button.title) then
@@ -380,13 +369,7 @@ function UI:AcquireNavButton(index)
 end
 
 function UI:StyleNavButton(button)
-    if button.post == self.selectedPost then
-        button:SetBackdropColor(0.18, 0.11, 0.22, 0.96)
-        button:SetBackdropBorderColor(Constants.THEME.gold[1], Constants.THEME.gold[2], Constants.THEME.gold[3], 0.85)
-    else
-        button:SetBackdropColor(0.075, 0.075, 0.085, 0.82)
-        button:SetBackdropBorderColor(0.16, 0.08, 0.24, 0.70)
-    end
+    Helpers.Skin(button, "row", button.post == self.selectedPost and "active" or "normal")
 end
 
 function UI:RefreshPostList()

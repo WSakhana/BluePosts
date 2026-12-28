@@ -16,6 +16,7 @@ Libs\LibDBIcon-1.0\lib.xml
 
 BluePosts_Data.lua
 Core.lua
+UI\Theme.lua
 UI\Shared.lua
 UI\Window.lua
 UI\Rail.lua
