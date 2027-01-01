@@ -8,6 +8,7 @@ ignore:
   - .gitignore
   - .gitattributes
   - LATEST_CHANGELOG.md
+  - NEXT_RELEASE.md
   - FOREVER.md
 
 manual-changelog:

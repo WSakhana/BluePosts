@@ -107,17 +107,33 @@ internal sealed class PipelineRunner(BuildDataRunner buildDataRunner)
                 : "[pipeline] No blue post content diff detected. Writing changelog notes for the addon code changes.");
         }
 
+        var releaseNotesFile = new ReleaseNotesFile(options.RepoRoot);
+        var releaseNotes = codeSinceStable.Count > 0
+            ? await releaseNotesFile.ReadAsync(isBetaRelease, cancellationToken)
+            : [];
+        if (codeSinceStable.Count > 0 && releaseNotes.Count == 0)
+        {
+            // GitHub shows this on the page of the workflow run.
+            Console.WriteLine($"::warning title=No notes for players::{ReleaseNotesFile.FileName} is empty, so the changelog only says that the addon was updated.");
+        }
+
         var changelogUpdated = await RunStepAsync("Updating changelogs", () =>
             new ChangelogUpdater(
                     Path.Combine(options.RepoRoot, "CHANGELOG.md"),
                     Path.Combine(options.RepoRoot, "LATEST_CHANGELOG.md"))
-                .PrependEntryAsync(tagName, buildResult.PostChanges, codeSinceStable, generatedChangePaths.Count > 0, cancellationToken));
+                .PrependEntryAsync(tagName, buildResult.PostChanges, codeSinceStable.Count > 0, releaseNotes, generatedChangePaths.Count > 0, cancellationToken));
 
         if (changelogUpdated)
         {
             filesToCommit.Add("CHANGELOG.md");
             filesToCommit.Add("LATEST_CHANGELOG.md");
             Console.WriteLine("[pipeline] Updated changelogs: CHANGELOG.md, LATEST_CHANGELOG.md");
+        }
+
+        if (releaseNotes.Count > 0 && !isBetaRelease)
+        {
+            await releaseNotesFile.ClearAsync(cancellationToken);
+            filesToCommit.Add(ReleaseNotesFile.FileName);
         }
 
         if (options.DryRun)

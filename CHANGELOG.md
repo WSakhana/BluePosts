@@ -1,5 +1,8 @@
 ## 5.8.3
-- Addon changes: BluePosts.toc, Core.lua, UI/ClassMenu.lua, UI/Rail.lua, UI/Reader.lua, +5 more.
+- Added themes, in Settings > Appearance or with `/bp theme`.
+- Added the Modern theme, with the window style of your game (Retail, Forever or Classic).
+- Added the Classic theme, with the dialog boxes of the original game.
+- The title bar and the home page now count only the posts of the selected region.
 
 ## 5.8.2-beta
 - Added: themes, in Settings > Appearance or with `/bp theme`.
@@ -9,10 +12,22 @@
 - Beta: please report display problems with the Modern and Classic themes.
 
 ## 5.8.1
-- Addon changes: BluePosts.toc, ClientCompat.lua, Core.lua, UI/Rail.lua, UI/Reader.lua, +3 more.
+- Added WoW Classic and WoW: Forever support.
+- Added a filter for Retail, Classic and Forever posts. It starts on the game you are playing.
+- The NEW badge now stays for 3 days after you receive a post.
+- WoW Weekly posts are now shown for every game.
+- Posts are sorted into the class category more accurately.
+- The window now closes with Escape.
+- Sharing to the guild now tells you when addons cannot use the chat.
 
 ## 5.8.0-beta
-- Addon changes: BluePosts.toc, ClientCompat.lua, Core.lua, UI/Rail.lua, UI/Reader.lua, +3 more.
+- Added WoW Classic and WoW: Forever support.
+- Added a filter for Retail, Classic and Forever posts. It starts on the game you are playing.
+- The NEW badge now stays for 3 days after you receive a post.
+- WoW Weekly posts are now shown for every game.
+- Posts are sorted into the class category more accurately.
+- The window now closes with Escape.
+- Sharing to the guild now tells you when addons cannot use the chat.
 
 ## 5.7.9-beta
 - Updated: Midnight: Eclipse PTR Development Notes
@@ -22,7 +37,12 @@
 - Updated: WoW: Forever Hotfixes - December 18, 2026
 - Updated: Please change campfire buffs to not get wiped out by blessing of kings
 - Updated: 17 more posts.
-- Addon changes: Core.lua, UI/Rail.lua, UI/Reader.lua, UI/Settings.lua, UI/Window.lua.
+- Added a setting to hide WoW: Forever posts.
+- The NEW badge now stays for 3 days after you receive a post.
+- WoW Weekly posts are now shown for every game.
+- Posts are sorted into the class category more accurately.
+- The window now closes with Escape.
+- Sharing to the guild now tells you when addons cannot use the chat.
 
 ## 5.7.8
 - Added: Feedback: Midnight Season 3 Dungeon Testing 22 December

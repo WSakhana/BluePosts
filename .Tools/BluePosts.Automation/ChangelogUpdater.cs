@@ -1,14 +1,25 @@
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace BluePosts.Automation;
 
 internal sealed class ChangelogUpdater(string changelogPath, string latestChangelogPath)
 {
+    private const int MaxListedTitles = 6;
+
+    private const string Months = "January|February|March|April|May|June|July|August|September|October|November|December";
+
+    // "December 21", "December 21st" and "21 December" are the same day in the American and European versions of a post.
+    private static readonly Regex DateRegex = new(
+        $@"\b(?:(?<month>{Months})\s+(?<day>\d{{1,2}})(?:st|nd|rd|th)?|(?<day>\d{{1,2}})(?:st|nd|rd|th)?\s+(?<month>{Months}))\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     public async Task<bool> PrependEntryAsync(
         string tag,
         PostChangeSummary postChanges,
-        IReadOnlyList<string> addonCodeFiles,
+        bool addonCodeChanged,
+        IReadOnlyList<string> releaseNotes,
         bool generatedDataChanged,
         CancellationToken cancellationToken)
     {
@@ -32,9 +43,15 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
             restIndex++;
         }
 
-        var updatedLines = new List<string>(lines.Length + postChanges.AddedPosts.Count + postChanges.ModifiedPosts.Count + postChanges.RemovedPosts.Count + addonCodeFiles.Count + 8);
+        var entryLines = BuildEntryLines(tag, postChanges, addonCodeChanged, releaseNotes, generatedDataChanged);
+        var updatedLines = new List<string>(lines.Length + entryLines.Count + 2);
         updatedLines.AddRange(prefixLines);
-        updatedLines.AddRange(BuildEntryLines(tag, postChanges, addonCodeFiles, generatedDataChanged, includeLeadingBlank: updatedLines.Count > 0));
+        if (updatedLines.Count > 0)
+        {
+            updatedLines.Add(string.Empty);
+        }
+
+        updatedLines.AddRange(entryLines);
 
         if (restIndex < lines.Length)
         {
@@ -45,7 +62,7 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
         var updatedContent = string.Join(newline, updatedLines) + newline;
         await File.WriteAllTextAsync(changelogPath, updatedContent, new UTF8Encoding(false), cancellationToken);
 
-        var latestContent = string.Join(newline, BuildEntryLines(tag, postChanges, addonCodeFiles, generatedDataChanged, includeLeadingBlank: false)) + newline;
+        var latestContent = string.Join(newline, entryLines) + newline;
         await File.WriteAllTextAsync(latestChangelogPath, latestContent, new UTF8Encoding(false), cancellationToken);
         return true;
     }
@@ -53,28 +70,27 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
     private static List<string> BuildEntryLines(
         string tag,
         PostChangeSummary postChanges,
-        IReadOnlyList<string> addonCodeFiles,
-        bool generatedDataChanged,
-        bool includeLeadingBlank)
+        bool addonCodeChanged,
+        IReadOnlyList<string> releaseNotes,
+        bool generatedDataChanged)
     {
-        var lines = new List<string>(postChanges.AddedPosts.Count + postChanges.ModifiedPosts.Count + postChanges.RemovedPosts.Count + addonCodeFiles.Count + 8);
-        if (includeLeadingBlank)
+        var lines = new List<string> { $"## {tag}" };
+
+        if (addonCodeChanged)
         {
-            lines.Add(string.Empty);
+            lines.AddRange(releaseNotes.Count > 0 ? releaseNotes : ["- The addon itself was updated."]);
         }
 
-        lines.Add($"## {tag}");
-
-        AppendPostChangeLines(lines, "Added", postChanges.AddedPosts);
+        AppendPostChangeLines(lines, "New", postChanges.AddedPosts);
         AppendPostChangeLines(lines, "Updated", postChanges.ModifiedPosts);
-        AppendPostChangeLines(lines, "Removed", postChanges.RemovedPosts);
 
-        if (addonCodeFiles.Count > 0)
+        var removedCount = postChanges.RemovedPosts.Count;
+        if (removedCount > 0)
         {
-            lines.Add($"- Addon changes: {FormatAddonCodeFiles(addonCodeFiles)}.");
+            lines.Add($"- Removed {removedCount} old post{(removedCount == 1 ? string.Empty : "s")}.");
         }
 
-        if (lines.Count == (includeLeadingBlank ? 2 : 1))
+        if (lines.Count == 1)
         {
             lines.Add(generatedDataChanged
                 ? "- Updated bundled blue post data."
@@ -86,14 +102,9 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
 
     private static void AppendPostChangeLines(
         List<string> lines,
-        string action,
+        string label,
         IReadOnlyList<PostSummary> posts)
     {
-        if (posts.Count == 0)
-        {
-            return;
-        }
-
         var seenTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var listedTitles = 0;
         var hiddenTitles = 0;
@@ -101,14 +112,14 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
         foreach (var post in posts)
         {
             var title = GetDisplayTitle(post);
-            if (!seenTitles.Add(title))
+            if (!seenTitles.Add(GetTitleKey(title)))
             {
                 continue;
             }
 
-            if (listedTitles < 6)
+            if (listedTitles < MaxListedTitles)
             {
-                lines.Add($"- {action}: {title}");
+                lines.Add($"- {label} post: {title}");
                 listedTitles++;
                 continue;
             }
@@ -118,7 +129,7 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
 
         if (hiddenTitles > 0)
         {
-            lines.Add($"- {action}: {hiddenTitles} more post{(hiddenTitles == 1 ? string.Empty : "s")}.");
+            lines.Add($"- {hiddenTitles} more {label.ToLowerInvariant()} post{(hiddenTitles == 1 ? string.Empty : "s")}.");
         }
     }
 
@@ -128,19 +139,8 @@ internal sealed class ChangelogUpdater(string changelogPath, string latestChange
         return title.Length > 0 ? title : post.Id;
     }
 
-    private static string FormatAddonCodeFiles(IReadOnlyList<string> addonCodeFiles)
-    {
-        var uniqueFiles = addonCodeFiles
-            .Select(path => path.Replace('\\', '/'))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var visibleFiles = uniqueFiles.Take(5).ToList();
-        return uniqueFiles.Count > visibleFiles.Count
-            ? $"{string.Join(", ", visibleFiles)}, +{uniqueFiles.Count - visibleFiles.Count} more"
-            : string.Join(", ", visibleFiles);
-    }
+    private static string GetTitleKey(string title) =>
+        DateRegex.Replace(title, match => $"{match.Groups["month"].Value} {int.Parse(match.Groups["day"].Value)}");
 
     private static string GetMarkdownText(string value)
     {

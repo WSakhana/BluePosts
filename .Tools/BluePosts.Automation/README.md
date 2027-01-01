@@ -76,6 +76,14 @@ Logs are in `D:\Automation\BluePosts\logs`, one file per day, kept for 30 days. 
 - Addon code (`.lua`, `.toc`, `.xml`) that changed since the last stable tag is released as `X.Y.Z-beta`, for beta testers only. New posts are part of those betas too.
 - To release that code to everyone, run the workflow from the Actions tab with `stable` enabled. **Until then, players on the stable version get no new posts.**
 - Expired posts alone do not create a release. They leave with the next one.
+
+## Changelog
+
+Blue posts are listed automatically, as `New post: …` and `Updated post: …`. The American and European versions of a post share one line when only the date format differs.
+
+Changes to the addon itself come from `NEXT_RELEASE.md`, at the root of the repository. **Write one line per visible change there, for players, in the same commit as the code.** Every beta copies these lines, and so does the stable release, which then empties the file. Lines that start with `- Beta:` stay out of the stable release.
+
+Without notes, the changelog only says that the addon was updated, and the workflow run shows a warning.
 - If nothing releasable changed, no commit, tag, or push is created.
 - To check a release without publishing it, run the workflow from the Actions tab with `dry_run` enabled.
 
